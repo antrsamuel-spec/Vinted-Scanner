@@ -1,0 +1,226 @@
+# Vinted Scout
+
+Vinted Scout is a resale intelligence workspace for second-hand fashion. It runs entirely in the browser. It ingests listing data that you are allowed to use, tracks every listing over time, estimates resale value and profit, and ranks opportunities with transparent, explainable scores. Custom rules and search profiles flag the listings you care about.
+
+There is no backend and no account. All data lives in your browser's IndexedDB, and the app deploys as a static site, for example on Vercel.
+
+> **Data policy.** Vinted Scout does not scrape Vinted. It does not bypass authentication, CAPTCHAs, rate limits or anti-bot protection, and it does not drive a hidden browser. Listing data comes only from files you import or from a feed URL you control and are authorised to use. Nothing is fabricated: a value the data doesn't contain is shown as *unavailable*, never as zero. The optional demo dataset uses fictional brands, is labelled **DEMO** everywhere, and can be removed in one click.
+
+---
+
+## Features
+
+| Area | What it does |
+| --- | --- |
+| **Overview** | Key stats (discovered, new today, matching, high potential, average net profit and margin, tracked, sold/gone), the top-ranked opportunity cards with a "Why" line, rule-flagged items, the score distribution and recent scans. |
+| **Live Scanner** | Start and pause scanning, set the interval (1, 5, 15, 30 or 60 min), run a scan now, and view the scan log. The full ranked list has 10 sort modes, minimum-score filters, search, table or card view, and an optional per-profile weight override. Scanning **only runs while the tab is open**, and the app says so. |
+| **Search Profiles** | Any number of independent profiles. Each can filter on keywords (include/exclude), brands, categories, sizes, conditions, colours, materials, gender, location, price, favourites, views, listing age and seller. Each can also require minimum profit, margin, ROI and scores. A live match preview, per-profile colour and an optional weight override are included. |
+| **Custom Rules** | A visual rule builder with AND / OR / NOT and nested groups. About 50 metrics are available: numeric, percent, time, text, history (price drops, favourite velocity) and availability. Actions are *mark high priority*, *add to opportunities* and *notify*. Unknown data evaluates to **unknown** (three-valued logic), never to false-as-zero. Comes with 4 templates. |
+| **Product detail** | Gallery, financial breakdown (every fee and cost), resale basis and confidence, market comparison, price/favourites/views history charts, score history, the five scores with their components, and a *Why this is an opportunity* section built only from real data. |
+| **Saved products & watchlists** | Statuses (watching, contacted, bought, listed, sold, passed, unavailable), notes, actual purchase and sale prices, realized profit, and multiple watchlists. |
+| **Market Analytics** | Most profitable brands and categories, purchase price vs. estimated resale, popular brands, fastest-growing categories, lowest competition, the score timeline, highest-demand products, and **realized sales** (verified, kept separate from estimates). Every chart has a table view. |
+| **Price Intelligence** | Price bands, median price by brand, category and condition, and price history from hourly market snapshots. |
+| **Data Sources** | JSON/CSV import with preview, validation, field mapping report, duplicate detection and templates; the authorised feed URL; demo data controls; and the import history. |
+| **Notifications** | In-app notification centre: rule matches, high-score items, price drops, items back in stock, and sold or unavailable saved items. Deduplicated and rate-limited per run. |
+| **Settings** | Currency and locale, theme, fees (buyer protection, shipping, packaging, platform fee), profit thresholds, resale model, score weights, ranking defaults, notification thresholds, scanner behaviour, and data management (export/backup, import/restore with merge or replace, clear all with typed confirmation, persistent-storage request, storage usage). |
+
+### The five scores (each 0–100)
+
+| Score | Meaning |
+| --- | --- |
+| **Profitability** | Net profit, margin and ROI, each measured against your minimum thresholds, scaled by how reliable the resale estimate is. |
+| **Selling likelihood** | How readily similar items have sold: sell-through rate (cohort method), time to sell, demand and price position. This is a **relative heuristic score, not a calibrated probability**. Its confidence is shown separately. |
+| **Demand** | Favourites, favourites per day, views, favourites-to-views ratio, and brand/category popularity relative to your data. |
+| **Competition** | An *attractiveness* metric: a higher score means **less** competition. It is based on the number of comparable active listings and sellers, and how the item is priced among them. |
+| **Freshness** | Listing age, with exponential decay (configurable half-life). |
+
+**Opportunity score.** This is a weighted mean with editable weights (defaults 30 / 30 / 20 / 10 / 10).
+
+**Missing-data strategy.** Each score is built from components. A component without data is **left out** rather than counted as 0. Every score therefore carries a value plus a *confidence*: the share of total weight, times reliability, that was actually available. The opportunity score is then shrunk toward a neutral prior (25 by default) in proportion to missing confidence: `score = C·raw + (1 − C)·prior`. A listing with very little data can't outrank a well-evidenced one by luck.
+
+Hard caps apply on top:
+
+| Condition | Score capped at |
+| --- | --- |
+| No resale estimate | 50 |
+| Net profit ≤ 0 | 20 |
+| Net profit below your minimum | 50 |
+| Weak selling likelihood, with sufficient confidence | 55 |
+
+These caps ensure that **a high-profit listing with weak demand does not automatically outrank a strong all-round opportunity**. A test covers this.
+
+**Deterministic sorting.** Ties are broken by net profit, then selling likelihood, then demand, then confidence, then the newer listing, then the stable id. Rankings never jitter between renders.
+
+**Resale value hierarchy.** The first available source is used:
+
+1. Your own override.
+2. Your verified sales (2 or more).
+3. Comparable listings reported sold.
+4. Median active asking price × asking-to-sale ratio (0.9 by default).
+5. Unavailable.
+
+Comparables fall back from brand + category + condition, to brand + category, to category + condition, to category. The source and sample size are always shown.
+
+Every metric carries a provenance label: **observed**, **derived**, **estimated** or **unavailable**.
+
+---
+
+## Tech stack
+
+React 19 · TypeScript · Vite · Tailwind CSS v4 · shadcn/ui-style components on Radix · Lucide icons · Recharts · Dexie (IndexedDB) · React Router · Zod · Vitest (with fake-indexeddb).
+
+## Project structure
+
+```
+src/
+  App.tsx, main.tsx, index.css   router (lazy pages), theme, global styles
+  config/defaults.ts             default settings, profile factory
+  types/                         domain types (product, analysis, rules, settings, notifications)
+  database/                      Dexie schema, versioned migrations, settings helpers
+  services/
+    data-providers/              provider interface, CSV parser, normalizer, file import, feed provider, registry
+    tracking/                    stable identity, fingerprint duplicates, snapshot ingest, history rebuild
+    market-analysis/             comparable index, sell-through cohorts, brand/category popularity
+    profitability/               profit/margin/ROI, resale estimation
+    ranking/                     demand signals, five scores, opportunity score, sorting, explanations
+    rules/                       metric catalogue, three-valued rule evaluator, profile matching
+    analysis/                    analysis engine (context + per-product analysis)
+    scanner/                     scanner controller (interval, queue) and persistence pipeline
+    notifications/               notification detection
+    backup/                      export, validate, restore, clear, storage info
+    import/                      import preview/commit, templates
+    saved/                       saved products and watchlists
+  hooks/                         useSettings, useScanner, useRows, useLocalState
+  components/
+    ui/                          buttons, inputs, selects, dialogs, tabs, toasts, …
+    layout/                      app shell, navigation, scanner status, notifications
+    products/ scanner/ rules/ charts/ dashboard/
+  pages/                         Dashboard, Scanner, Profiles, Rules, SavedProducts, Analytics,
+                                 PriceIntelligence, DataSources, Settings, ProductDetail
+  demo/                          seeded, clearly labelled demo dataset generator
+  test/                          test setup and factories
+  utils/                         stats, formatting, text, ids
+```
+
+Tests sit next to the code they cover (`*.test.ts`).
+
+---
+
+## Getting data in
+
+### 1. File import (JSON or CSV)
+
+Go to **Data Sources → Import**, then drop a file or paste text. You get a preview showing accepted, rejected and duplicate records, plus the field mapping, before anything is saved. Download the CSV or JSON template from the same page.
+
+Accepted fields use flexible names; for example `price`, `price_numeric` or `amount` all work.
+
+| Field | Notes |
+| --- | --- |
+| `id` | External listing id. It is used for stable identity across imports, together with `platform`. |
+| `title`, `brand`, `category`, `subcategory`, `size`, `condition`, `colour`, `material`, `gender`, `location`, `country`, `description` | Condition accepts English, French, German, Spanish, Italian and Polish labels, plus Vinted status ids. |
+| `price`, `currency`, `original_price`, `shipping_price` | Formats like `€18,50` or `1.234,00` are parsed. |
+| `favourites`, `views` | Optional. If missing, the value stays unavailable. |
+| `listed_at`, `observed_at` | ISO dates or Unix timestamps. `observed_at` lets you import **historical snapshots**: import the same `id` several times with different `observed_at` values to build price and favourite history. |
+| `status` / `is_sold` / `is_reserved` | Values: active, reserved, sold or unavailable. |
+| `images` | A URL or a `|`-separated list. |
+| `url`, `seller_id`, `seller_name` | Optional. |
+
+JSON may be an array, or an object with a `listings`, `items`, `products`, `data`, `results` or `catalog_items` array.
+
+### 2. Authorised feed URL (optional)
+
+On the **Data Sources** page, you can point the scanner at an HTTPS endpoint you operate or are licensed to use. The endpoint must return listings in the same JSON shape. On each scan the app sends `GET <url>?queries=<json>`, where `queries` holds the active profiles' filters. The endpoint must allow CORS from your deployment's origin. A 429 (rate-limited) response is reported as an error with a hint to raise the scan interval. Nothing is retried automatically, and requests time out after 30 s.
+
+### 3. Adding a provider
+
+Providers implement `ListingProvider` in `src/services/data-providers/types.ts`:
+
+```ts
+interface ListingProvider {
+  id: string;
+  label: string;
+  description: string;
+  capabilities: { polling: boolean; fileImport: boolean; reportsStatus: "yes" | "if-present" | "no" };
+  fetchListings?(request: ProviderRequest): Promise<ProviderResult>;
+}
+```
+
+Register it in `registry.ts`. Everything downstream (normalisation, dedupe, history, analysis, rules and notifications) is provider-agnostic. Only add integrations that use official or permitted access.
+
+---
+
+## Running locally
+
+Requires Node.js 20+ and npm.
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+Other scripts:
+
+```bash
+npm run typecheck    # tsc -b
+npm test             # vitest run (unit + IndexedDB persistence tests)
+npm run build        # typecheck + production build to dist/
+npm run preview      # serve the production build locally
+```
+
+On first launch the database is empty. Import a file, or click **Load demo dataset** on the Data Sources page to explore. Remove the demo data again from the same page or from Settings.
+
+### Environment variables
+
+None are required. The optional variable is listed in `.env.example`:
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_DEFAULT_FEED_URL` | Pre-fills the feed URL on first launch. It is public: it is embedded in the client bundle, so never put secrets in `VITE_*` variables. |
+
+---
+
+## Push to GitHub
+
+```bash
+git init                      # if not already a repository
+git add .
+git commit -m "Initial commit: Vinted Scout"
+git branch -M main
+git remote add origin https://github.com/<you>/vinted-scout.git
+git push -u origin main
+```
+
+`.gitignore` already excludes `node_modules`, `dist` and local `.env` files.
+
+## Deploy to Vercel
+
+1. Go to [vercel.com/new](https://vercel.com/new) and import the GitHub repository.
+2. Vercel detects **Vite**. Keep the defaults: build command `npm run build`, output directory `dist`.
+3. Optionally add `VITE_DEFAULT_FEED_URL` under *Environment Variables*.
+4. Click **Deploy**. Every later push to `main` redeploys automatically, and pull requests get preview URLs.
+
+`vercel.json` rewrites all paths to `index.html`, so deep links such as `/products/<id>` work after a refresh.
+
+From the CLI instead:
+
+```bash
+npm i -g vercel
+vercel            # preview deployment
+vercel --prod     # production
+```
+
+Each visitor's data stays in their own browser. Deploying shares the app, not your data. To move data between browsers or devices, use **Settings → Data management → Export / Import backup**.
+
+---
+
+## Limitations
+
+- **No live Vinted connection.** Vinted offers no public listing API. Data comes from imports or a feed you are authorised to use. The app performs no scraping.
+- **The scanner runs only while the tab is open.** Browsers throttle background tabs, so intervals may stretch when the tab is hidden. There are no server-side jobs or push notifications.
+- **Local, per-browser storage.** IndexedDB doesn't sync and can be cleared by the browser under storage pressure. Request persistent storage in Settings and export backups regularly.
+- **Estimates are only as good as your data.** Comparables, sell-through and popularity are computed from listings *you* have stored. With few comparables, confidence is low and the UI says so. Selling likelihood is a relative score, not a calibrated probability.
+- **Sold status depends on the source.** Sell-through and time-to-sell need sources that report sold or unavailable status, or repeated observations.
+- **The feed endpoint must allow CORS**, because requests come from the browser.
+- **UI text is English only.** The locale setting changes number, date and currency formatting.
+- **Bundle size.** The main chunk is about 360 KB gzipped (the warning threshold is raised). Pages are lazy-loaded, but Recharts and Radix are shared.
+- **No multi-currency conversion.** Amounts are assumed to be in the configured currency.

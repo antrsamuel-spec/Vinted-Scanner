@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-sidebar: var(--sidebar);
+  --radius-sm: 0.3rem;
+  --radius-md: 0.45rem;
+  --radius-lg: 0.6rem;
+  --radius-xl: 0.8rem;
+}
+
+:root {
+  --background: #f6f7f9;
+  --foreground: #11151a;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #eef0f3;
+  --muted-foreground: #5d6672;
+  --subtle: #f1f3f5;
+  --border: #e1e4e8;
+  --input: #d6dae0;
+  --ring: #10b981;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f3;
+  --accent: #e9ecef;
+  --destructive: #dc2626;
+  --positive: #059669;
+  --negative: #dc2626;
+  --warning: #d97706;
+  --info: #2563eb;
+  --sidebar: #ffffff;
+  /* Chart palette (validated: dataviz reference palette, light steps) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --chart-grid: #e8eaee;
+  --chart-ink: #666666;
+  --chart-good: #0a8a1f;
+  --chart-bad: #dc3c3d;
+}
+
+.dark {
+  --background: #0b0d10;
+  --foreground: #e6e8eb;
+  --card: #111418;
+  --popover: #13171c;
+  --muted: #181c21;
+  --muted-foreground: #8a929c;
+  --subtle: #0f1215;
+  --border: #22272e;
+  --input: #2a3038;
+  --ring: #34d399;
+  --primary: #34d399;
+  --primary-foreground: #04130d;
+  --secondary: #1a1f25;
+  --accent: #1d2229;
+  --destructive: #f05252;
+  --positive: #34d399;
+  --negative: #f87171;
+  --warning: #fbbf24;
+  --info: #60a5fa;
+  --sidebar: #0d1013;
+  /* Chart palette (validated against #111418: dark steps) */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --chart-grid: #1f242b;
+  --chart-ink: #9c9c9c;
+  --chart-good: #0aac23;
+  --chart-bad: #eb6263;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-in {
+  animation: fade-in 160ms ease-out;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.animate-pulse-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in, .animate-pulse-dot { animation: none; }
+}
