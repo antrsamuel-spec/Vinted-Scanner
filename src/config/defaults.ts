@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     locale: "en-GB",
     theme: "dark",
     landingPage: "/",
+    vintedDomain: "",
   },
   profit: {
     // Vinted-style buyer protection fee (fixed + percentage); edit to your market.

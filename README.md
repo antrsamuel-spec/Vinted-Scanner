@@ -4,7 +4,7 @@ Vinted Scout is a resale intelligence workspace for second-hand fashion. It runs
 
 There is no backend and no account. All data lives in your browser's IndexedDB, and the app deploys as a static site, for example on Vercel.
 
-> **Data policy.** Vinted Scout does not scrape Vinted. It does not bypass authentication, CAPTCHAs, rate limits or anti-bot protection, and it does not drive a hidden browser. Listing data comes only from files you import or from a feed URL you control and are authorised to use. Nothing is fabricated: a value the data doesn't contain is shown as *unavailable*, never as zero. The optional demo dataset uses fictional brands, is labelled **DEMO** everywhere, and can be removed in one click.
+> **Data policy.** Vinted Scout has no scraping server. It never bypasses authentication, CAPTCHAs, rate limits or anti-bot protection, and it never browses in a hidden window or on a timer. Vinted listings come in through the optional **browser extension**, which reads the listings on Vinted pages opened in *your own* browser: pages you visit, or searches you start with one click. Other data comes from files you import or a feed URL you are authorised to use. Nothing is fabricated: a value the data doesn't contain is shown as *unavailable*, never as zero. The optional demo dataset uses fictional brands, is labelled **DEMO** everywhere, and can be removed in one click.
 
 ---
 
@@ -13,6 +13,8 @@ There is no backend and no account. All data lives in your browser's IndexedDB, 
 | Area | What it does |
 | --- | --- |
 | **Overview** | Key stats (discovered, new today, matching, high potential, average net profit and margin, tracked, sold/gone), the top-ranked opportunity cards with a "Why" line, rule-flagged items, the score distribution and recent scans. |
+| **Find on Vinted** | With the browser extension, **Run my searches** opens each active profile's search on Vinted in a background tab. It captures every listing on that results page, closes the tab, and moves to the next search (up to 10 per run, only when you click). Your filters and rules, such as *20+ favourites in under 24 h*, are then applied in the app. |
+| **Open on Vinted** | Every result has a link to its Vinted listing. Tick several results and click **Open on Vinted** to open them all in tabs, or **Copy links**. |
 | **Live Scanner** | Start and pause scanning, set the interval (1, 5, 15, 30 or 60 min), run a scan now, and view the scan log. The full ranked list has 10 sort modes, minimum-score filters, search, table or card view, and an optional per-profile weight override. Scanning **only runs while the tab is open**, and the app says so. |
 | **Search Profiles** | Any number of independent profiles. Each can filter on keywords (include/exclude), brands, categories, sizes, conditions, colours, materials, gender, location, price, favourites, views, listing age and seller. Each can also require minimum profit, margin, ROI and scores. A live match preview, per-profile colour and an optional weight override are included. |
 | **Custom Rules** | A visual rule builder with AND / OR / NOT and nested groups. About 50 metrics are available: numeric, percent, time, text, history (price drops, favourite velocity) and availability. Actions are *mark high priority*, *add to opportunities* and *notify*. Unknown data evaluates to **unknown** (three-valued logic), never to false-as-zero. Comes with 4 templates. |
@@ -20,7 +22,7 @@ There is no backend and no account. All data lives in your browser's IndexedDB, 
 | **Saved products & watchlists** | Statuses (watching, contacted, bought, listed, sold, passed, unavailable), notes, actual purchase and sale prices, realized profit, and multiple watchlists. |
 | **Market Analytics** | Most profitable brands and categories, purchase price vs. estimated resale, popular brands, fastest-growing categories, lowest competition, the score timeline, highest-demand products, and **realized sales** (verified, kept separate from estimates). Every chart has a table view. |
 | **Price Intelligence** | Price bands, median price by brand, category and condition, and price history from hourly market snapshots. |
-| **Data Sources** | JSON/CSV import with preview, validation, field mapping report, duplicate detection and templates; the authorised feed URL; demo data controls; and the import history. |
+| **Data Sources** | Browser extension status and setup, your Vinted site, JSON/CSV import with preview, validation, field mapping report, duplicate detection and templates; the authorised feed URL; demo data controls; and the import history. |
 | **Notifications** | In-app notification centre: rule matches, high-score items, price drops, items back in stock, and sold or unavailable saved items. Deduplicated and rate-limited per run. |
 | **Settings** | Currency and locale, theme, fees (buyer protection, shipping, packaging, platform fee), profit thresholds, resale model, score weights, ranking defaults, notification thresholds, scanner behaviour, and data management (export/backup, import/restore with merge or replace, clear all with typed confirmation, persistent-storage request, storage usage). |
 
@@ -72,6 +74,7 @@ React 19 · TypeScript · Vite · Tailwind CSS v4 · shadcn/ui-style components 
 ## Project structure
 
 ```
+extension/                       Chrome/Edge extension (Manifest V3): capture, bridge, search runner
 src/
   App.tsx, main.tsx, index.css   router (lazy pages), theme, global styles
   config/defaults.ts             default settings, profile factory
@@ -90,6 +93,7 @@ src/
     backup/                      export, validate, restore, clear, storage info
     import/                      import preview/commit, templates
     saved/                       saved products and watchlists
+    extension/                   extension bridge client, Vinted search links, open-listings helper
   hooks/                         useSettings, useScanner, useRows, useLocalState
   components/
     ui/                          buttons, inputs, selects, dialogs, tabs, toasts, …
@@ -108,7 +112,30 @@ Tests sit next to the code they cover (`*.test.ts`).
 
 ## Getting data in
 
-### 1. File import (JSON or CSV)
+### 1. Browser extension (Vinted)
+
+The `extension/` folder holds a Chrome/Edge extension (Manifest V3, no build step).
+
+**Install**
+1. Download this repository (GitHub: **Code → Download ZIP**) and unzip it.
+2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and select the `extension` folder.
+4. Open Vinted Scout and choose your Vinted site under **Data Sources**. The badge turns green when the extension is connected.
+
+**Use**
+- **Live Scanner → Find on Vinted → Run my searches** opens each active profile's search on Vinted. Each search uses the profile's keywords (plus its brand when there is exactly one) and its price range, sorted newest first. Each search opens in an unfocused tab, which is closed again once the page's listings are captured. Searches run one after another with a short pause between them, at most 10 per click. There is no timer and nothing repeats on its own.
+- Listings on any Vinted page you browse yourself are captured too.
+- Run the same searches again later to build history. That is what metrics like *favourites gained* and *price drops* need.
+
+**What it reads:** only data the Vinted page has already loaded: its own API responses, the data embedded in the page, and, as a fallback, the result cards. It sends no requests of its own and does not scroll, click or log in.
+
+**What it records:** id, link, title, price, brand, size, condition, favourites, seller, photo, and upload time. The upload time is taken from the main photo's timestamp, because search results don't include a listing date. Vinted's search results report views as 0 for every item, so views are stored as *unavailable*. Search results have no category either, so captured items are grouped by the search they came from (for example `Search: levis 501` or `Catalog: mens jeans`). That grouping is what the comparable-price analysis uses.
+
+**Connecting to the app:** the extension talks to Vinted Scout on `localhost`, `127.0.0.1` and `*.vercel.app`. It only activates on pages that carry Vinted Scout's `<meta name="vinted-scout-app">` tag. For a custom domain, add it to the `matches` of the last content script in `extension/manifest.json`. Captured listings wait in the extension until the app is open, then are imported and acknowledged.
+
+> Vinted's terms may restrict automated collection of its data. The extension works only in your own browser and session, on pages you open or ask it to open, at a human pace. Whether to use it is your call.
+
+### 2. File import (JSON or CSV)
 
 Go to **Data Sources → Import**, then drop a file or paste text. You get a preview showing accepted, rejected and duplicate records, plus the field mapping, before anything is saved. Download the CSV or JSON template from the same page.
 
@@ -127,11 +154,11 @@ Accepted fields use flexible names; for example `price`, `price_numeric` or `amo
 
 JSON may be an array, or an object with a `listings`, `items`, `products`, `data`, `results` or `catalog_items` array.
 
-### 2. Authorised feed URL (optional)
+### 3. Authorised feed URL (optional)
 
 On the **Data Sources** page, you can point the scanner at an HTTPS endpoint you operate or are licensed to use. The endpoint must return listings in the same JSON shape. On each scan the app sends `GET <url>?queries=<json>`, where `queries` holds the active profiles' filters. The endpoint must allow CORS from your deployment's origin. A 429 (rate-limited) response is reported as an error with a hint to raise the scan interval. Nothing is retried automatically, and requests time out after 30 s.
 
-### 3. Adding a provider
+### 4. Adding a provider
 
 Providers implement `ListingProvider` in `src/services/data-providers/types.ts`:
 
@@ -215,7 +242,10 @@ Each visitor's data stays in their own browser. Deploying shares the app, not yo
 
 ## Limitations
 
-- **No live Vinted connection.** Vinted offers no public listing API. Data comes from imports or a feed you are authorised to use. The app performs no scraping.
+- **Vinted data needs the browser extension, and a browser.** Vinted offers no public listing API. Listings arrive only when Vinted pages are open in your browser, either browsed by you or opened by **Run my searches**. Nothing is collected while your browser is closed, and nothing runs on a server.
+- **Extension parsing depends on Vinted's page format.** If Vinted changes how its pages load data, capture may stop working until `extension/vinted-parse.js` is updated. The result-card fallback still records title, price, brand, size and condition.
+- **Search links carry only keywords and price.** Vinted's own brand, size and category filters use internal ids. All other profile filters are applied after capture.
+- **One results page per search.** **Run my searches** captures the first page of each search, which with newest-first order is usually the most recent listings. It doesn't page through or scroll.
 - **The scanner runs only while the tab is open.** Browsers throttle background tabs, so intervals may stretch when the tab is hidden. There are no server-side jobs or push notifications.
 - **Local, per-browser storage.** IndexedDB doesn't sync and can be cleared by the browser under storage pressure. Request persistent storage in Settings and export backups regularly.
 - **Estimates are only as good as your data.** Comparables, sell-through and popularity are computed from listings *you* have stored. With few comparables, confidence is low and the UI says so. Selling likelihood is a relative score, not a calibrated probability.

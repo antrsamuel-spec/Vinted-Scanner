@@ -28,7 +28,8 @@ export const CONDITION_LABELS: Record<ProductCondition, string> = {
 export type ListingStatus = "active" | "reserved" | "sold" | "unavailable";
 
 /** Where a record came from. `demo` is synthetic and is always labelled. */
-export type DataSourceKind = "import-json" | "import-csv" | "feed" | "demo" | "manual";
+/** `extension` = captured by the Vinted Scout browser extension from pages the user opened. */
+export type DataSourceKind = "import-json" | "import-csv" | "feed" | "demo" | "manual" | "extension";
 
 /** A listing as produced by a provider after validation + normalization. */
 export interface NormalizedListing {

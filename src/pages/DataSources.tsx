@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog, useToast } from "@/components/ui/feedback";
 import { Spinner } from "@/components/ui/misc";
+import { ExtensionSetupCard } from "@/components/extension/FindOnVinted";
 import { PageHeader } from "@/components/dashboard/StatCard";
 
 function PreviewPanel({ preview, onCommit, onCancel, busy }: { preview: ImportPreview; onCommit: () => void; onCancel: () => void; busy: boolean }) {
@@ -180,10 +181,14 @@ export default function DataSources() {
       <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-info/25 bg-info/5 p-3 text-xs leading-relaxed">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-info" />
         <p>
-          <span className="font-medium">No unauthorized scraping.</span> Vinted does not offer a public API for searching listings, so Vinted Scout does not connect to Vinted
-          directly and never bypasses logins, CAPTCHAs, rate limits or bot protection. Use data you are permitted to use: file exports, your own records, or a feed from a
-          service you are authorized to run or access. Missing fields stay marked as unavailable; nothing is filled in.
+          <span className="font-medium">No scraping servers, no bypassing.</span> Vinted does not offer a public API for searching listings. Vinted Scout gets Vinted data
+          only through the browser extension, which reads pages opened in your own browser, or from files and feeds you are permitted to use. It never bypasses logins,
+          CAPTCHAs, rate limits or bot protection. Missing fields stay marked as unavailable; nothing is filled in.
         </p>
+      </div>
+
+      <div className="mb-4">
+        <ExtensionSetupCard />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

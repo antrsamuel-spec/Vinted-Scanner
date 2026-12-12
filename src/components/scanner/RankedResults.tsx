@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ChevronLeft, ChevronRight, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
 import type { Row } from "@/hooks/useProducts";
 import type { SortMode } from "@/types";
 import { db } from "@/database/db";
@@ -19,6 +19,9 @@ import { Badge } from "@/components/ui/badge";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ProductTable } from "@/components/products/ProductTable";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/components/ui/feedback";
+import { openListings } from "@/services/extension/openListings";
+import { isVintedItemUrl } from "@/services/extension/vinted";
 
 interface ViewPrefs {
   view: "cards" | "table";
@@ -48,6 +51,8 @@ export function RankedResults({
   const [profileId, setProfileId] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const toast = useToast();
   const profiles = useLiveQuery(() => db.profiles.orderBy("createdAt").toArray(), [], []);
   const activeProfile = profiles.find((p) => p.id === profileId);
   const sortMode: SortMode = sort ?? activeProfile?.sortMode ?? settings.ranking.defaultSort;
@@ -76,6 +81,51 @@ export function RankedResults({
   const current = Math.min(page, pages - 1);
   const visible = result.slice(current * pageSize, current * pageSize + pageSize);
   const activeFilterCount = Object.values(prefs.filters).filter((v) => v != null && v > 0).length + (prefs.onlyFlagged ? 1 : 0) + (prefs.showExcluded ? 1 : 0);
+  const toggleOne = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const toggleMany = (ids: string[], select: boolean) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      for (const id of ids) {
+        if (select) n.add(id);
+        else n.delete(id);
+      }
+      return n;
+    });
+  const selectedRows = rows.filter((r) => selected.has(r.product.id));
+  const selectedUrls = selectedRows.map((r) => r.product.url);
+  const linkable = selectedUrls.filter(isVintedItemUrl).length;
+
+  const openSelected = async () => {
+    const res = await openListings(selectedUrls);
+    if (res.requested === 0) {
+      toast({ tone: "error", title: "No Vinted links", body: "None of the selected products has a Vinted listing link (demo data and imports without a URL have none)." });
+      return;
+    }
+    const skipped = res.withoutLink > 0 ? ` ${res.withoutLink} selected product(s) have no link.` : "";
+    toast({
+      tone: "success",
+      title: `Opening ${res.requested} listing${res.requested === 1 ? "" : "s"} on Vinted`,
+      body: res.viaExtension
+        ? `Opened by the browser extension.${skipped}`
+        : `If only one tab opened, allow pop-ups for this site (or install the browser extension).${skipped}`,
+    });
+  };
+  const copySelected = async () => {
+    const links = selectedUrls.filter(isVintedItemUrl);
+    try {
+      await navigator.clipboard.writeText(links.join("\n"));
+      toast({ tone: "success", title: `Copied ${links.length} link${links.length === 1 ? "" : "s"}` });
+    } catch {
+      toast({ tone: "error", title: "Could not copy to the clipboard" });
+    }
+  };
+
   const setFilter = (k: keyof RankFilters, v: number | undefined) => setPrefs((p) => ({ ...p, filters: { ...p.filters, [k]: v } }));
 
   return (
@@ -152,6 +202,24 @@ export function RankedResults({
         </div>
       </div>
 
+      {selected.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+          <span className="font-medium tabular">{selected.size} selected</span>
+          <span className="text-muted-foreground tabular">· {linkable} with a Vinted link</span>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button size="xs" disabled={linkable === 0} onClick={() => void openSelected()}>
+              <ExternalLink /> Open on Vinted
+            </Button>
+            <Button size="xs" variant="outline" disabled={linkable === 0} onClick={() => void copySelected()}>
+              <Copy /> Copy links
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setSelected(new Set())}>
+              <X /> Clear
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span className="tabular">
           {result.length} of {rows.length} products · sorted by {SORT_LABELS[sortMode].toLowerCase()}
@@ -162,11 +230,11 @@ export function RankedResults({
       {visible.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">No products match the current filters.</div>
       ) : prefs.view === "table" ? (
-        <ProductTable rows={visible} startRank={current * pageSize + 1} />
+        <ProductTable rows={visible} startRank={current * pageSize + 1} selectedIds={selected} onToggleSelect={toggleOne} onToggleAll={toggleMany} />
       ) : (
         <div className={cn("grid gap-3", compact ? "sm:grid-cols-2 2xl:grid-cols-3" : "sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4")}>
           {visible.map((r, i) => (
-            <ProductCard key={r.product.id} row={r} rank={current * pageSize + i + 1} />
+            <ProductCard key={r.product.id} row={r} rank={current * pageSize + i + 1} selected={selected.has(r.product.id)} onToggleSelect={() => toggleOne(r.product.id)} />
           ))}
         </div>
       )}

@@ -95,6 +95,8 @@ export interface GeneralSettings {
   locale: string;
   theme: "dark" | "light" | "system";
   landingPage: "/" | "/scanner" | "/saved" | "/analytics";
+  /** Vinted site used for search links, e.g. "www.vinted.de". Empty until chosen. */
+  vintedDomain: string;
 }
 
 export interface AppSettings {

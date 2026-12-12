@@ -30,6 +30,7 @@ import { ConfirmDialog, EmptyState, useToast } from "@/components/ui/feedback";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/dashboard/StatCard";
 import { describeNode, RuleGroupEditor } from "@/components/rules/RuleBuilder";
+import { ProfileSearchLink } from "@/components/extension/FindOnVinted";
 import { WeightsEditor } from "@/components/rules/WeightsEditor";
 
 function filterSummary(f: ProfileFilters): string[] {
@@ -189,6 +190,7 @@ export default function Profiles() {
                   >
                     <Copy /> Duplicate
                   </Button>
+                  <ProfileSearchLink filters={p.filters} />
                   <Button size="icon-sm" variant="ghost" className="ml-auto" onClick={() => setDeleting(p)} aria-label="Delete">
                     <Trash2 />
                   </Button>

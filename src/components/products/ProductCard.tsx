@@ -6,9 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatHours, formatNumber, formatPct } from "@/utils/format";
 import { Money, ScoreBar, ScoreRing, TierBadge } from "./score";
-import { ProductImage, SaveMenu, SourceBadge } from "./bits";
+import { Checkbox } from "@/components/ui/checkbox";
+import { OpenListingLink, ProductImage, SaveMenu, SourceBadge } from "./bits";
 
-export function ProductCard({ row, rank }: { row: Row; rank?: number }) {
+export function ProductCard({ row, rank, selected, onToggleSelect }: { row: Row; rank?: number; selected?: boolean; onToggleSelect?: () => void }) {
   const { product: p, analysis: a, saved } = row;
   const navigate = useNavigate();
   const d = a.demandSignals;
@@ -72,6 +73,11 @@ export function ProductCard({ row, rank }: { row: Row; rank?: number }) {
         <ScoreBar label="Demand" value={a.scores.demand.value} confidence={a.scores.demand.confidence} />
       </div>
       <div className="flex items-center gap-3 px-3 pb-2 text-[11px] text-muted-foreground">
+        {onToggleSelect && (
+          <span onClick={(e) => e.stopPropagation()} className="inline-flex">
+            <Checkbox checked={!!selected} onCheckedChange={onToggleSelect} aria-label={`Select ${p.title}`} />
+          </span>
+        )}
         <Tooltip content={d.favourites.value == null ? "Favourites not provided by the source" : undefined}>
           <span className="inline-flex items-center gap-1">
             <Heart className="size-3" /> {formatNumber(d.favourites.value)}
@@ -92,7 +98,8 @@ export function ProductCard({ row, rank }: { row: Row; rank?: number }) {
             <TrendingDown className="size-3" /> {p.priceChangeCount}
           </span>
         )}
-        <span className="ml-auto" onClick={(e) => e.stopPropagation()}>
+        <span className="ml-auto flex items-center" onClick={(e) => e.stopPropagation()}>
+          <OpenListingLink url={p.url} />
           <SaveMenu productId={p.id} saved={saved} />
         </span>
       </div>

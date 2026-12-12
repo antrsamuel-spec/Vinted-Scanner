@@ -17,6 +17,7 @@ import { Spinner } from "@/components/ui/misc";
 import { PageHeader } from "@/components/dashboard/StatCard";
 import { RankedResults } from "@/components/scanner/RankedResults";
 import { countdown } from "@/components/layout/ScannerStatus";
+import { FindOnVintedCard } from "@/components/extension/FindOnVinted";
 
 const INTERVALS = [1, 5, 15, 30, 60] as const;
 
@@ -39,6 +40,10 @@ export default function Scanner() {
         title="Live Scanner"
         description="Runs your active search profiles and rules against all stored listings, re-scores everything, and polls authorized feeds on an interval."
       />
+
+      <div className="mb-4">
+        <FindOnVintedCard />
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Card>
@@ -101,8 +106,8 @@ export default function Scanner() {
                 <Link to="/data" className="text-primary hover:underline">
                   Data Sources
                 </Link>{" "}
-                (if any), stores new observations, then re-analyses every product so time-based metrics, scores and rules stay current. Vinted Scout does not scrape
-                Vinted or bypass any access controls.
+                (if any), stores new observations, then re-analyses every product so time-based metrics, scores and rules stay current. Listings from Vinted arrive through
+                the browser extension (pages you open, or "Run my searches"); Vinted Scout never bypasses logins or bot protection.
               </span>
             </p>
           </CardContent>

@@ -7,6 +7,7 @@ import { Spinner } from "@/components/ui/misc";
 import { useSettings } from "@/hooks/useSettings";
 import { scanner } from "@/services/scanner/scanner";
 import { configureFormatting } from "@/utils/format";
+import { extensionBridge } from "@/services/extension/bridge";
 import { Dashboard } from "@/pages/Dashboard";
 import { RouteError } from "@/pages/RouteError";
 
@@ -75,6 +76,7 @@ function ThemeAndFormatting() {
 export function App() {
   useEffect(() => {
     void scanner.init();
+    extensionBridge.init();
   }, []);
   return (
     <ToastProvider>
