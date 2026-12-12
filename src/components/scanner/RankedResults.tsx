@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, Scale, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, Scale, Trash2, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
 import type { Row } from "@/hooks/useProducts";
 import type { SortMode } from "@/types";
 import { db } from "@/database/db";
@@ -19,7 +19,9 @@ import { Badge } from "@/components/ui/badge";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ProductTable } from "@/components/products/ProductTable";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/components/ui/feedback";
+import { ConfirmDialog, useToast } from "@/components/ui/feedback";
+import { deleteProducts } from "@/services/backup/backup";
+import { scanner } from "@/services/scanner/scanner";
 import { openListings } from "@/services/extension/openListings";
 import { isVintedItemUrl } from "@/services/extension/vinted";
 import { usePriceCheck } from "@/components/extension/FindOnVinted";
@@ -56,6 +58,7 @@ export function RankedResults({
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const toast = useToast();
   const priceCheck = usePriceCheck();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const profiles = useLiveQuery(() => db.profiles.orderBy("createdAt").toArray(), [], []);
   const activeProfile = profiles.find((p) => p.id === profileId);
   const sortMode: SortMode = sort ?? activeProfile?.sortMode ?? settings.ranking.defaultSort;
@@ -223,12 +226,34 @@ export function RankedResults({
             <Button size="xs" variant="outline" disabled={linkable === 0} onClick={() => void copySelected()}>
               <Copy /> Copy links
             </Button>
+            <Button size="xs" variant="outline" className="text-negative" onClick={() => setConfirmDelete(true)}>
+              <Trash2 /> Delete
+            </Button>
             <Button size="xs" variant="ghost" onClick={() => setSelected(new Set())}>
               <X /> Clear
             </Button>
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Delete ${selected.size} listing${selected.size === 1 ? "" : "s"}?`}
+        description={
+          <span>
+            Removes the selected listings and everything stored about them (price and favourite history, scores, notes and saved status). If you capture one again later
+            it comes back as a new listing without its old history. This cannot be undone.
+          </span>
+        }
+        confirmLabel="Delete"
+        destructive
+        onConfirm={async () => {
+          const n = await deleteProducts([...selected]);
+          setSelected(new Set());
+          scanner.requestAnalysis("settings", 100);
+          toast({ tone: "success", title: `Deleted ${n} listing${n === 1 ? "" : "s"}` });
+        }}
+      />
 
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span className="tabular">

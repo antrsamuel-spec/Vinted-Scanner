@@ -1,6 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { Link } from "react-router-dom";
-import { CircleCheck, CircleDashed, ExternalLink, Play, Puzzle, Square, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import { CircleCheck, CircleDashed, ExternalLink, Play, Puzzle, Square, Trash2, TriangleAlert } from "lucide-react";
 import { db } from "@/database/db";
 import { useSettings } from "@/hooks/useSettings";
 import { useExtension } from "@/hooks/useExtension";
@@ -13,7 +14,10 @@ import { Button } from "@/components/ui/button";
 import { SimpleSelect } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Progress, Spinner } from "@/components/ui/misc";
-import { useToast } from "@/components/ui/feedback";
+import { ConfirmDialog, useToast } from "@/components/ui/feedback";
+import { Checkbox } from "@/components/ui/checkbox";
+import { capturedProductIds, deleteProducts } from "@/services/backup/backup";
+import { scanner } from "@/services/scanner/scanner";
 import { cn } from "@/lib/utils";
 
 export const EXTENSION_REPO_URL = "https://github.com/antrsamuel-spec/Vinted-Scanner";
@@ -108,6 +112,7 @@ export function FindOnVintedCard() {
               <Play /> Run my searches{searches.length > 0 ? ` (${searches.length})` : ""}
             </Button>
           )}
+          <ClearCapturedButton />
         </div>
 
         {running && run && (
@@ -266,4 +271,57 @@ export function usePriceCheck() {
       });
   };
   return { run, blocked, running: !!ext.run?.active };
+}
+
+/** Deletes listings captured by the extension, so the next scan starts clean. */
+export function ClearCapturedButton() {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [keepSaved, setKeepSaved] = useState(true);
+  const total = useLiveQuery(() => db.products.where("source").equals("extension").count(), [], 0);
+  const savedCaptured = useLiveQuery(
+    async () => {
+      const ids = (await db.products.where("source").equals("extension").primaryKeys()) as string[];
+      return (await db.saved.bulkGet(ids)).filter(Boolean).length;
+    },
+    [total],
+    0,
+  );
+  const toDelete = keepSaved ? total - savedCaptured : total;
+  return (
+    <>
+      <Button variant="ghost" disabled={total === 0} onClick={() => setOpen(true)}>
+        <Trash2 /> Clear captured{total > 0 ? ` (${total})` : ""}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Clear captured listings?"
+        description={
+          <span className="flex flex-col gap-3">
+            <span>
+              Deletes the {toDelete} listing{toDelete === 1 ? "" : "s"} captured from Vinted, including their price and favourite history and scores, so your next scan
+              starts clean. Imported files, demo data, profiles, rules and settings are not touched. This cannot be undone.
+            </span>
+            {savedCaptured > 0 && (
+              <label className="flex items-center gap-2 text-foreground">
+                <Checkbox checked={keepSaved} onCheckedChange={(v) => setKeepSaved(v === true)} />
+                Keep the {savedCaptured} saved listing{savedCaptured === 1 ? "" : "s"} (and their notes)
+              </label>
+            )}
+            <span className="text-[11px]">
+              Note: favourite growth ("gained X favourites") is measured between scans of the same listing, so it starts over for listings you capture again.
+            </span>
+          </span>
+        }
+        confirmLabel={`Delete ${toDelete}`}
+        destructive
+        onConfirm={async () => {
+          const n = await deleteProducts(await capturedProductIds(keepSaved));
+          scanner.requestAnalysis("settings", 100);
+          toast({ tone: "success", title: `Deleted ${n} captured listing${n === 1 ? "" : "s"}` });
+        }}
+      />
+    </>
+  );
 }

@@ -125,8 +125,15 @@ export async function clearAllData(database: ScoutDatabase = defaultDb): Promise
 }
 
 /** Remove synthetic demo data and everything that references it. */
-export async function removeDemoData(database: ScoutDatabase = defaultDb): Promise<number> {
-  const ids = await database.products.where("source").equals("demo").primaryKeys();
+/**
+ * Permanently deletes listings and everything stored about them: observation
+ * history, analyses, score history, rule matches, saved entries and
+ * notifications. Listings that pointed at a deleted one as their original
+ * ("re-post of") are un-linked so they are not hidden as duplicates.
+ */
+export async function deleteProducts(ids: string[], database: ScoutDatabase = defaultDb): Promise<number> {
+  if (ids.length === 0) return 0;
+  const idSet = new Set(ids);
   await database.transaction(
     "rw",
     [database.products, database.snapshots, database.analyses, database.scoreHistory, database.ruleMatches, database.saved, database.notifications],
@@ -138,9 +145,28 @@ export async function removeDemoData(database: ScoutDatabase = defaultDb): Promi
       await database.ruleMatches.where("productId").anyOf(ids).delete();
       await database.saved.bulkDelete(ids);
       await database.notifications.where("productId").anyOf(ids).delete();
+      await database.products
+        .where("duplicateOf")
+        .anyOf(ids)
+        .modify((p) => {
+          if (p.duplicateOf && idSet.has(p.duplicateOf)) delete p.duplicateOf;
+        });
     },
   );
   return ids.length;
+}
+
+export async function removeDemoData(database: ScoutDatabase = defaultDb): Promise<number> {
+  const ids = (await database.products.where("source").equals("demo").primaryKeys()) as string[];
+  return deleteProducts(ids, database);
+}
+
+/** IDs of listings captured by the browser extension; saved products are left out when `keepSaved`. */
+export async function capturedProductIds(keepSaved: boolean, database: ScoutDatabase = defaultDb): Promise<string[]> {
+  const ids = (await database.products.where("source").equals("extension").primaryKeys()) as string[];
+  if (!keepSaved) return ids;
+  const saved = new Set((await database.saved.toCollection().primaryKeys()) as string[]);
+  return ids.filter((id) => !saved.has(id));
 }
 
 export interface StorageInfo {

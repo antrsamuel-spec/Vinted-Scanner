@@ -32,10 +32,12 @@ import { PageHeader } from "@/components/dashboard/StatCard";
 import { describeNode, RuleGroupEditor } from "@/components/rules/RuleBuilder";
 import { ProfileSearchLink } from "@/components/extension/FindOnVinted";
 import { ProfileTemplates } from "@/components/profiles/ProfileTemplates";
+import { searchTextFor } from "@/services/extension/vinted";
 import { WeightsEditor } from "@/components/rules/WeightsEditor";
 
 function filterSummary(f: ProfileFilters): string[] {
   const out: string[] = [];
+  if (f.searchText?.trim()) out.push(`search “${f.searchText.trim()}”`);
   if (f.keywords.length) out.push(`“${f.keywords.join("”, “")}”`);
   if (f.brands.length) out.push(f.brands.join(", "));
   if (f.categories.length) out.push(f.categories.join(", "));
@@ -247,6 +249,17 @@ export default function Profiles() {
                   <TabsTrigger value="ranking">Ranking</TabsTrigger>
                 </TabsList>
                 <TabsContent value="filters" className="grid gap-3 md:grid-cols-2">
+                  <Field
+                    label="Vinted search text"
+                    className="md:col-span-2"
+                    hint="What Run my searches types into Vinted's search box. Leave empty to use the keywords (plus the brand, if there is exactly one). The filters below are applied to what is captured."
+                  >
+                    <Input
+                      value={editing.filters.searchText ?? ""}
+                      onChange={(e) => setF("searchText", e.target.value || undefined)}
+                      placeholder={searchTextFor(editing.filters) || "e.g. levis 501"}
+                    />
+                  </Field>
                   <Field label="Keywords (any)" hint="Matches title, description or brand.">
                     <TagInput value={editing.filters.keywords} onChange={(v) => setF("keywords", v)} placeholder="e.g. 501, vintage" />
                   </Field>

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { suggestProfiles, profileFromSuggestion, type SuggestionRow } from "./suggest";
 import { PROFILE_TEMPLATES } from "@/config/profileTemplates";
 import { validateNode } from "@/services/rules/evaluate";
+import { matchesFilters } from "@/services/rules/profiles";
+import { plannedSearches } from "@/services/extension/vinted";
 import { createProfile } from "@/config/defaults";
 import { NOW, product } from "@/test/factories";
 
@@ -68,12 +70,40 @@ describe("profile suggestions from data", () => {
 });
 
 describe("starter templates", () => {
-  it("are five valid, complete profiles", () => {
+  it("are five complete, valid profiles that work with Run my searches as is", () => {
     expect(PROFILE_TEMPLATES).toHaveLength(5);
-    for (const t of PROFILE_TEMPLATES) {
-      const p = createProfile({ name: t.name, ...t.build(10) });
+    const profiles = PROFILE_TEMPLATES.map((t) => createProfile({ name: t.name, ...t.build() }));
+    for (const p of profiles) {
       expect(validateNode(p.advanced)).toEqual([]);
-      expect(p.filters.keywords).toBeDefined();
+      expect(p.filters.searchText).toBeTruthy();
+      expect(p.filters.brands.length).toBeGreaterThan(0);
+      expect(p.filters.priceMax).toBeGreaterThan(p.filters.priceMin ?? 0);
+      expect(p.requirements.minNetProfit).toBeGreaterThan(0);
     }
+    const { searches, skipped } = plannedSearches("www.vinted.de", profiles);
+    expect(skipped).toEqual([]);
+    expect(searches).toHaveLength(5);
+    const first = new URL(searches[0].url);
+    expect(first.searchParams.get("search_text")).toBe("levis 501");
+    expect(first.searchParams.get("price_to")).toBe("20");
+  });
+
+  it("match the listings they are meant for and reject damaged or fake ones", () => {
+    const af1 = createProfile({ ...PROFILE_TEMPLATES[2].build() });
+    const fresh = NOW - 5 * 3_600_000;
+    const ok = product({ title: "Nike Air Force 1 '07 weiß 42", brand: "Nike", price: 30, listedAt: fresh });
+    const fake = product({ title: "Air Force 1 replica white", brand: "Nike", price: 25, listedAt: fresh });
+    const old = product({ title: "Nike Air Force 1 low", brand: "Nike", price: 30, listedAt: NOW - 5 * 86_400_000 });
+    const pricey = product({ title: "Nike Air Force 1 low", brand: "Nike", price: 80, listedAt: fresh });
+    expect(matchesFilters(af1, ok, 0, NOW)).toBe(true);
+    expect(matchesFilters(af1, fake, 0, NOW)).toBe(false);
+    expect(matchesFilters(af1, old, 0, NOW)).toBe(false);
+    expect(matchesFilters(af1, pricey, 0, NOW)).toBe(false);
+
+    const carhartt = createProfile({ ...PROFILE_TEMPLATES[1].build() });
+    expect(matchesFilters(carhartt, product({ title: "Carhartt WIP Detroit Jacke braun", brand: "Carhartt WIP", price: 40 }), 0, NOW)).toBe(true);
+    expect(matchesFilters(carhartt, product({ title: "Carhartt Michigan veste", brand: "Carhartt", price: 35 }), 0, NOW)).toBe(true);
+    expect(matchesFilters(carhartt, product({ title: "Carhartt beanie", brand: "Carhartt", price: 10 }), 0, NOW)).toBe(false);
+    expect(matchesFilters(carhartt, product({ title: "Carhartt Detroit jacket, small hole on sleeve", brand: "Carhartt", price: 30 }), 0, NOW)).toBe(false);
   });
 });

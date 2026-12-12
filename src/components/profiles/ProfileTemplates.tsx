@@ -69,15 +69,22 @@ export function ProfileTemplates({ rows, minProfit, profileCount, onUse }: { row
         <h3 className="text-sm font-semibold">Starter templates</h3>
       </div>
       <p className="mb-3 max-w-3xl text-xs text-muted-foreground">
-        General resale strategies to start from (not tuned to your data). Add keywords or a brand to use one with Run my searches; the conditions also filter everything
-        already captured.
+        Ready-to-run niches that resell well on Vinted, each with its own search, price range and profit requirements. Add one and click Run my searches; edit it any
+        time. Starting points from general resale knowledge: the suggestions above are tuned to what you actually capture.
       </p>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
         {PROFILE_TEMPLATES.map((t, i) => (
           <Card key={t.name} className="flex flex-col p-3.5">
             <p className="text-sm font-medium">{t.name}</p>
-            <p className="mt-1 flex-1 text-xs text-muted-foreground">{t.description}</p>
-            <Button size="sm" variant="secondary" className="mt-3 self-start" onClick={() => onUse(createProfile({ name: t.name, colour: colour(i), ...t.build(minProfit) }))}>
+            <p className="mt-1 text-xs text-muted-foreground">{t.description}</p>
+            <div className="mt-2 flex flex-1 flex-wrap content-start gap-1">
+              {t.facts.map((f) => (
+                <Badge key={f} variant="outline" className="font-normal">
+                  {f}
+                </Badge>
+              ))}
+            </div>
+            <Button size="sm" variant="secondary" className="mt-3 self-start" onClick={() => onUse(createProfile({ name: t.name, colour: colour(i), ...t.build() }))}>
               Use template
             </Button>
           </Card>

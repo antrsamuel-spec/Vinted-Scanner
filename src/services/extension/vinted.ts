@@ -44,8 +44,9 @@ export function isVintedItemUrl(url: string | undefined): url is string {
   }
 }
 
-/** The text Vinted is searched for: the profile's keywords, plus its brand when there is exactly one. */
+/** The text Vinted is searched for: the profile's own search text, else its keywords plus its brand when there is exactly one. */
 export function searchTextFor(filters: ProfileFilters): string {
+  if (filters.searchText?.trim()) return filters.searchText.replace(/\s+/g, " ").trim();
   const parts = [...filters.keywords];
   if (filters.brands.length === 1 && !parts.some((k) => k.toLowerCase().includes(filters.brands[0].toLowerCase()))) parts.unshift(filters.brands[0]);
   return parts.join(" ").replace(/\s+/g, " ").trim();

@@ -121,6 +121,8 @@ export interface AppSettings {
 }
 
 export interface ProfileFilters {
+  /** Text searched on Vinted by "Run my searches". Empty: built from keywords (+ a single brand). */
+  searchText?: string;
   keywords: string[];
   excludeKeywords: string[];
   brands: string[];
