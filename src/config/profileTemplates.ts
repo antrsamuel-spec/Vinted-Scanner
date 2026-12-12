@@ -117,3 +117,61 @@ export const PROFILE_TEMPLATES: ProfileTemplate[] = [
     }),
   },
 ];
+
+/**
+ * General templates: no brand or search of their own; they filter everything
+ * captured by your other searches and your own browsing.
+ */
+export const GENERAL_TEMPLATES: ProfileTemplate[] = [
+  {
+    name: "Top tier only (80+)",
+    description: "Only listings with an opportunity score of 80 or more: strong profit, demand and evidence together.",
+    facts: ["Score ≥ 80", "≥ €10 net profit"],
+    build: () => ({ requirements: { minOpportunity: 80, minNetProfit: 10 }, sortMode: "opportunity" }),
+  },
+  {
+    name: "Fresh & underpriced",
+    description: "Listed in the last 48 h and priced at least 30% below similar listings: bargains that haven't been snapped up yet.",
+    facts: ["≤ 48 h old", "30%+ below similar", "≥ €10 net profit"],
+    build: () => ({
+      filters: filters({ maxListingAgeHours: 48 }),
+      advanced: group("AND", [c("discount_vs_market", "gte", 30)]),
+      requirements: { minNetProfit: 10 },
+      sortMode: "opportunity",
+    }),
+  },
+  {
+    name: "Cheap & wanted",
+    description: "Under €20 with 10+ favourites: low risk, proven demand.",
+    facts: ["≤ €20", "10+ favourites", "≥ €8 net profit"],
+    build: () => ({
+      filters: filters({ priceMax: 20 }),
+      advanced: group("AND", [c("favourites", "gte", 10)]),
+      requirements: { minNetProfit: 8 },
+      sortMode: "opportunity",
+    }),
+  },
+  {
+    name: "Deep discount",
+    description: "At least 40% below the median of similar listings, with a solid profit.",
+    facts: ["40%+ below similar", "≥ €15 net profit"],
+    build: () => ({
+      advanced: group("AND", [c("discount_vs_market", "gte", 40)]),
+      requirements: { minNetProfit: 15 },
+      sortMode: "discount",
+    }),
+  },
+  {
+    name: "Trending now",
+    description: "Gained 5+ favourites in 24 h, or 20+ favourites within 3 days of listing, and still profitable.",
+    facts: ["Favourite momentum", "≥ €10 net profit"],
+    build: () => ({
+      advanced: group("OR", [
+        c("favourites_gained_24h", "gte", 5),
+        group("AND", [c("favourites", "gte", 20), { ...c("listing_age_hours", "lt", 72) }]),
+      ]),
+      requirements: { minNetProfit: 10 },
+      sortMode: "favourite_growth",
+    }),
+  },
+];

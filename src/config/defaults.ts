@@ -40,6 +40,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
       freshness: 10,
     },
     uncertaintyPrior: 25,
+    fullEvidenceAt: 0.75,
     minSellingLikelihood: 0,
     minConfidence: 0,
     defaultSort: "opportunity",

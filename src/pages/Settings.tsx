@@ -257,6 +257,12 @@ export default function Settings() {
                 <Field label="Uncertainty prior" hint="Score assumed for missing evidence. The overall score is pulled toward it in proportion to missing data, so thin listings can't rank high.">
                   <NumberInput value={s.ranking.uncertaintyPrior} onValueChange={(v) => set("ranking", { uncertaintyPrior: Math.min(100, Math.max(0, v ?? 25)) })} suffix="/100" />
                 </Field>
+                <PctInput
+                  label="Evidence counted as complete at"
+                  value={s.ranking.fullEvidenceAt}
+                  onChange={(v) => set("ranking", { fullEvidenceAt: Math.min(1, Math.max(0.4, v)) })}
+                  hint="Listings whose evidence is at least this complete are not pulled toward the prior, so strong listings can reach 80–100. 100% = the strictest (old) behaviour."
+                />
                 <Field label="Selling horizon" hint="Time window for selling likelihood and sell-through.">
                   <NumberInput value={s.ranking.sellingHorizonDays} onValueChange={(v) => set("ranking", { sellingHorizonDays: Math.max(1, Math.round(v ?? 14)) })} suffix="days" />
                 </Field>

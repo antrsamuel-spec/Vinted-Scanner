@@ -60,6 +60,12 @@ export interface RankingSettings {
   weights: OpportunityWeights;
   /** Score assigned to missing evidence when shrinking toward the prior. */
   uncertaintyPrior: number;
+  /**
+   * Evidence completeness (overall confidence) that counts as complete for the
+   * pull toward the prior. Evidence is never 100% complete in practice, so
+   * without this even ideal listings could not reach the top of the scale.
+   */
+  fullEvidenceAt: number;
   minSellingLikelihood: number;
   minConfidence: number;
   defaultSort: SortMode;

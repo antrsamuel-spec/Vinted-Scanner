@@ -22,6 +22,7 @@ function opp(scores: Partial<Record<"profitability" | "sellingLikelihood" | "dem
     minProfit: PROFIT.minProfit,
     weights: W,
     prior: 25,
+    fullEvidenceAt: settings().ranking.fullEvidenceAt,
   });
 }
 
@@ -159,5 +160,29 @@ describe("sorting", () => {
     expect(passesRankFilters(row("a", { opp: 70, net: null }), { minNetProfit: 5 })).toBe(false);
     expect(passesRankFilters(row("a", { opp: 70, net: 8 }), { minNetProfit: 5, minOpportunity: 60 })).toBe(true);
     expect(passesRankFilters(row("a", { opp: 50 }), { minOpportunity: 60 })).toBe(false);
+  });
+});
+
+describe("evidence calibration", () => {
+  const strong = { profitability: score(98, 0.75), sellingLikelihood: score(80, 0.7), demand: score(85, 0.9), competition: score(75, 0.9), freshness: score(96, 1) };
+
+  it("lets a well-evidenced, excellent listing reach the top tier (80+)", () => {
+    expect(opp(strong, 50).score.value!).toBeGreaterThanOrEqual(80);
+  });
+
+  it("still pulls thinly evidenced listings toward the prior", () => {
+    const thin = opp({ profitability: score(98, 0.3), demand: score(95, 0.2) }, 50).score;
+    expect(thin.confidence).toBeLessThan(0.4);
+    expect(thin.value!).toBeLessThan(65);
+  });
+
+  it("keeps reporting the real confidence", () => {
+    const r = opp(strong, 50).score;
+    expect(r.confidence).toBeLessThan(1);
+  });
+
+  it("with full evidence at 100% behaves like the strict model", () => {
+    const strict = computeOpportunity({ scores: { ...strong }, netProfit: 50, minProfit: PROFIT.minProfit, weights: W, prior: 25, fullEvidenceAt: 1 }).score.value!;
+    expect(strict).toBeLessThan(opp(strong, 50).score.value!);
   });
 });

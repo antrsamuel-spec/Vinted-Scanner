@@ -204,7 +204,7 @@ export default function Profiles() {
         </div>
       )}
 
-      <ProfileTemplates rows={rows} minProfit={settings.profit.minProfit} profileCount={profiles.length} onUse={setEditing} />
+      <ProfileTemplates rows={rows} minProfit={settings.profit.minProfit} shippingDefault={settings.profit.inboundShipping} profileCount={profiles.length} onUse={setEditing} />
 
       <Dialog open={editing != null} onOpenChange={(o) => !o && setEditing(null)}>
         {editing && (

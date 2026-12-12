@@ -119,6 +119,7 @@ export function analyzeProduct(product: Product, snapshots: ProductSnapshot[], c
     minProfit: ps.minProfit,
     weights: settings.ranking.weights,
     prior: settings.ranking.uncertaintyPrior,
+    fullEvidenceAt: settings.ranking.fullEvidenceAt,
   });
 
   let excludedReason: string | undefined;
@@ -187,6 +188,7 @@ export function reweight(a: ProductAnalysis, weights: OpportunityWeights, settin
     minProfit: settings.profit.minProfit,
     weights,
     prior: settings.ranking.uncertaintyPrior,
+    fullEvidenceAt: settings.ranking.fullEvidenceAt,
   });
   return { ...a, opportunity: score, caps, tier: tierOf(score.value) };
 }

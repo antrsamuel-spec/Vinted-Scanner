@@ -290,7 +290,7 @@ export default function ProductDetail() {
               <ScoreDetail label="Low competition (higher = less competition)" score={a.scores.competition} />
               <ScoreDetail label="Freshness" score={a.scores.freshness} />
               <p className="text-[11px] text-muted-foreground">
-                Overall = weighted average of available scores (weights × confidence), shrunk toward {settings.ranking.uncertaintyPrior} by missing evidence, then capped where
+                Overall = weighted average of available scores (weights × confidence), shrunk toward {settings.ranking.uncertaintyPrior} by missing evidence (evidence of {Math.round(settings.ranking.fullEvidenceAt * 100)}%+ counts as complete), then capped where
                 listed in the warnings above.
               </p>
             </CardContent>

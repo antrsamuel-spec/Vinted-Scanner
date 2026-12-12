@@ -9,6 +9,8 @@ export interface OpportunityInput {
   weights: OpportunityWeights;
   /** Score that missing evidence is assumed to have (shrinkage target). */
   prior: number;
+  /** Confidence at which evidence counts as complete for shrinkage (default 0.75; 1 = no rescaling). */
+  fullEvidenceAt?: number;
 }
 
 export interface OpportunityResult {
@@ -23,9 +25,12 @@ export interface OpportunityResult {
  *    (user weight × that score's confidence). Missing scores are skipped, so
  *    their weight is redistributed proportionally to the available ones.
  * 2. Overall confidence C = Σ wᵢ·cᵢ / Σ wᵢ.
- * 3. Shrinkage: value = C·raw + (1 − C)·prior. With little evidence the
- *    score is pulled toward a modest prior, so a listing with almost no data
- *    cannot reach a high score.
+ * 3. Shrinkage: value = E·raw + (1 − E)·prior, where E = min(1, C / fullEvidenceAt)
+ *    is the evidence weight. With little evidence the score is pulled toward a
+ *    modest prior, so a listing with almost no data cannot reach a high score;
+ *    evidence at or above `fullEvidenceAt` (default 75%) counts as complete, so
+ *    well-evidenced listings can use the whole scale. The reported confidence
+ *    stays C.
  * 4. Hard caps (documented and shown to the user):
  *    - no resale estimate            → max 50
  *    - estimated net profit ≤ 0      → max 20
@@ -53,7 +58,9 @@ export function computeOpportunity(i: OpportunityInput): OpportunityResult {
   const caps: string[] = [];
   if (raw.value == null) return { score: { ...raw, value: null }, caps };
 
-  let value = raw.confidence * raw.value + (1 - raw.confidence) * i.prior;
+  const full = i.fullEvidenceAt != null && i.fullEvidenceAt > 0 ? Math.min(1, i.fullEvidenceAt) : 1;
+  const evidence = Math.min(1, raw.confidence / full);
+  let value = evidence * raw.value + (1 - evidence) * i.prior;
   const cap = (max: number, reason: string) => {
     if (value > max) {
       value = max;

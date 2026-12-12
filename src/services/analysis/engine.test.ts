@@ -58,3 +58,20 @@ describe("analysis engine (integration)", () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe("score scale (evidence calibration)", () => {
+  it("lets an excellent, well-evidenced listing reach the top tier", () => {
+    const market = Array.from({ length: 20 }, (_, i) =>
+      product({ title: `Nike Air Force 1 white ${40 + (i % 5)}`, brand: "Nike", category: "Sneakers", price: 70 + (i % 3) * 5, favourites: 10, listedAt: NOW - 5 * DAY, status: i % 2 ? "sold" : "active", statusReported: true }),
+    );
+    const t = product({ id: "t", title: "Nike Air Force 1 white 42", brand: "Nike", category: "Sneakers", price: 20, favourites: 40, views: 300, listedAt: NOW - 3 * HOUR, statusReported: true });
+    const snaps = new Map([["t", [snap("t", NOW - 3 * HOUR, 5, 20), snap("t", NOW - HOUR, 25, 20), snap("t", NOW, 40, 20)]]]);
+    const { analyses } = analyzeAll({ products: [...market, t], snapshotsByProduct: snaps, saved: [], profiles: [], rules: [], settings: settings(), now: NOW });
+    const a = analyses.find((x) => x.productId === "t")!;
+    expect(a.opportunity.value!).toBeGreaterThanOrEqual(80);
+    expect(a.tier).toBe("top");
+    // The same listing with the strict (old) calibration stays below 80.
+    const strict = analyzeAll({ products: [...market, t], snapshotsByProduct: snaps, saved: [], profiles: [], rules: [], settings: settings((s) => (s.ranking.fullEvidenceAt = 1)), now: NOW });
+    expect(strict.analyses.find((x) => x.productId === "t")!.opportunity.value!).toBeLessThan(80);
+  });
+});
