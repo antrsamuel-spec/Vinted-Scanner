@@ -16,7 +16,7 @@ There is no backend and no account. All data lives in your browser's IndexedDB, 
 | **Find on Vinted** | With the browser extension, **Run my searches** opens each active profile's search on Vinted in a background tab. It captures every listing on that results page, closes the tab, and moves to the next search (up to 10 per run, only when you click). Your filters and rules, such as *20+ favourites in under 24 h*, are then applied in the app. |
 | **Open on Vinted** | Every result has a link to its Vinted listing. Tick several results and click **Open on Vinted** to open them all in tabs, or **Copy links**. |
 | **Live Scanner** | Start and pause scanning, set the interval (1, 5, 15, 30 or 60 min), run a scan now, and view the scan log. The full ranked list has 10 sort modes, minimum-score filters, search, table or card view, and an optional per-profile weight override. Scanning **only runs while the tab is open**, and the app says so. |
-| **Search Profiles** | Any number of independent profiles. Each can filter on keywords (include/exclude), brands, categories, sizes, conditions, colours, materials, gender, location, price, favourites, views, listing age and seller. Each can also require minimum profit, margin, ROI and scores. A live match preview, per-profile colour and an optional weight override are included. |
+| **Search Profiles** | Any number of independent profiles. Each can filter on keywords (include/exclude), brands, categories, sizes, conditions, colours, materials, gender, location, price, favourites, views, listing age and seller. Each can also require minimum profit, margin, ROI and scores. A live match preview, per-profile colour and an optional weight override are included. **Best profiles from your data** suggests the 5 filter combinations (brand, title phrase, price cap) whose captured listings score highest. Averages over few listings are pulled toward the overall average, and near-duplicate suggestions are skipped. Five **starter templates** cover common strategies: fresh & trending, underpriced vs. similar listings, quick flips under €20, high-margin finds, and momentum & price cuts. |
 | **Custom Rules** | A visual rule builder with AND / OR / NOT and nested groups. About 50 metrics are available: numeric, percent, time, text, history (price drops, favourite velocity) and availability. Actions are *mark high priority*, *add to opportunities* and *notify*. Unknown data evaluates to **unknown** (three-valued logic), never to false-as-zero. Comes with 4 templates. |
 | **Product detail** | Gallery, financial breakdown (every fee and cost), resale basis and confidence, market comparison, price/favourites/views history charts, score history, the five scores with their components, and a *Why this is an opportunity* section built only from real data. |
 | **Saved products & watchlists** | Statuses (watching, contacted, bought, listed, sold, passed, unavailable), notes, actual purchase and sale prices, realized profit, and multiple watchlists. |
@@ -53,9 +53,16 @@ These caps ensure that **a high-profit listing with weak demand does not automat
 
 **Deterministic sorting.** Ties are broken by net profit, then selling likelihood, then demand, then confidence, then the newer listing, then the stable id. Rankings never jitter between renders.
 
-**Resale value hierarchy.** The first available source is used:
+**Resale value: similar titles (default).** The resale price is the **median price of listings with the same or a similar title, plus 10%**.
+- **Matching:** titles are compared word by word. Case, punctuation, apostrophes, plurals and filler words are ignored, so "Levi's 501 Jeans" matches "Levis 501 jean". A listing counts as similar when at least 70% of the words match. That keeps size variants of the same item but rejects other item types, such as a bomber jacket vs. a rain jacket.
+- **Never counted:** a different known brand, a different currency, the item itself, and its re-posts.
+- **Minimum:** at least 3 matches are needed (the *minimum comparables* setting).
+- **Finding more matches:** **Price check on Vinted**, on a product page or for selected results, searches Vinted for the item's title through the extension. The captured listings become its matches.
+- **Settings:** the markup, the match threshold and the method itself are in *Settings → Profitability*.
 
-1. Your own override.
+**Fallback hierarchy.** This applies when there are too few similar titles, or when the *category comparables* method is selected. The first available source is used:
+
+1. Your own override (this always wins).
 2. Your verified sales (2 or more).
 3. Comparable listings reported sold.
 4. Median active asking price × asking-to-sale ratio (0.9 by default).

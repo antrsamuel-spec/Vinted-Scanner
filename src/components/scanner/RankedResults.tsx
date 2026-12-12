@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, Scale, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
 import type { Row } from "@/hooks/useProducts";
 import type { SortMode } from "@/types";
 import { db } from "@/database/db";
@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/feedback";
 import { openListings } from "@/services/extension/openListings";
 import { isVintedItemUrl } from "@/services/extension/vinted";
+import { usePriceCheck } from "@/components/extension/FindOnVinted";
+import { Tooltip } from "@/components/ui/tooltip";
 
 interface ViewPrefs {
   view: "cards" | "table";
@@ -53,6 +55,7 @@ export function RankedResults({
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const toast = useToast();
+  const priceCheck = usePriceCheck();
   const profiles = useLiveQuery(() => db.profiles.orderBy("createdAt").toArray(), [], []);
   const activeProfile = profiles.find((p) => p.id === profileId);
   const sortMode: SortMode = sort ?? activeProfile?.sortMode ?? settings.ranking.defaultSort;
@@ -210,6 +213,13 @@ export function RankedResults({
             <Button size="xs" disabled={linkable === 0} onClick={() => void openSelected()}>
               <ExternalLink /> Open on Vinted
             </Button>
+            <Tooltip content={priceCheck.blocked ?? "Search Vinted for each selected title (max 10) so similar listings set its resale price"}>
+              <span>
+                <Button size="xs" variant="outline" disabled={!!priceCheck.blocked} onClick={() => void priceCheck.run(selectedRows.map((r) => r.product))}>
+                  <Scale /> Price check{selected.size > 10 ? " (first 10)" : ""}
+                </Button>
+              </span>
+            </Tooltip>
             <Button size="xs" variant="outline" disabled={linkable === 0} onClick={() => void copySelected()}>
               <Copy /> Copy links
             </Button>

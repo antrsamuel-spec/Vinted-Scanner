@@ -43,6 +43,17 @@ export interface ProfitSettings {
   askingToSaleRatio: number;
   /** Minimum comparables required for a resale estimate. */
   minComparables: number;
+  /**
+   * How the resale price is estimated from market data:
+   * - "similar-titles": median price of listings with the same/similar title, plus `similarMarkup`
+   * - "comparables": brand/category/condition groups (sold prices, else asking × askingToSaleRatio)
+   * Either way, falls back to the other data when there are not enough matches.
+   */
+  resaleMethod: "similar-titles" | "comparables";
+  /** Added on top of the similar-title median, as a fraction (0.1 = +10%). */
+  similarMarkup: number;
+  /** Minimum title similarity (0–1) for a listing to count as similar. */
+  titleSimilarity: number;
 }
 
 export interface RankingSettings {

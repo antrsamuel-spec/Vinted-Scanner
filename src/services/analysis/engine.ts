@@ -10,6 +10,7 @@ import type {
   SearchProfile,
 } from "@/types";
 import { MarketIndex, type MarketOptions } from "@/services/market-analysis/comparables";
+import { SimilarTitleIndex } from "@/services/market-analysis/similar";
 import { buildPopularityIndex, type PopularityIndex } from "@/services/market-analysis/popularity";
 import { calculateProfit } from "@/services/profitability/profit";
 import { estimateResale } from "@/services/profitability/resale";
@@ -27,6 +28,7 @@ export interface AnalysisContext {
   settings: AppSettings;
   now: number;
   market: MarketIndex;
+  similar: SimilarTitleIndex;
   marketOptions: MarketOptions;
   popularity: PopularityIndex;
   saved: Map<string, SavedProduct>;
@@ -53,6 +55,7 @@ export function buildContext(input: AnalysisInput): AnalysisContext {
     settings: input.settings,
     now: input.now,
     market: new MarketIndex(input.products, verifiedSales),
+    similar: new SimilarTitleIndex(input.products),
     marketOptions: { minComparables: input.settings.profit.minComparables, horizonDays: input.settings.ranking.sellingHorizonDays, now: input.now },
     popularity: buildPopularityIndex(input.products),
     saved: new Map(input.saved.map((s) => [s.productId, s])),
@@ -67,12 +70,17 @@ export function analyzeProduct(product: Product, snapshots: ProductSnapshot[], c
   const ps = settings.profit;
   const saved = ctx.saved.get(product.id);
   const market = ctx.market.statsFor(product, ctx.marketOptions);
-  const resale = estimateResale(market, ps, saved?.resaleOverride);
+  const similar = (ps.resaleMethod ?? "similar-titles") === "similar-titles" ? ctx.similar.find(product, ps.titleSimilarity ?? 0.7) : null;
+  let resale = estimateResale(market, ps, saved?.resaleOverride, similar);
+  // Keep the similar-title matches visible even when another basis was used (too few matches, or an override).
+  if (similar && !resale.similar) resale = { ...resale, similar: similar.top };
   const profit = calculateProfit({ price: product.price, shippingPrice: product.shippingPrice, resalePrice: resale.value }, ps);
   const demandSignals = computeDemandSignals(product, snapshots, ctx.popularity, now);
 
   const discountVsMarket: Metric =
-    market?.median != null && market.median > 0
+    resale.basis === "similar-titles" && resale.similarMedian != null && resale.similarMedian > 0
+      ? { value: 1 - product.price / resale.similarMedian, provenance: "derived", note: `vs. median of ${resale.sampleSize} similar-title listings` }
+      : market?.median != null && market.median > 0
       ? { value: 1 - product.price / market.median, provenance: "derived", note: `vs. median of ${market.activeCount} comparables` }
       : { value: null, provenance: "unavailable", note: "No comparable market" };
 

@@ -38,7 +38,16 @@ export interface Score {
   components: ScoreComponent[];
 }
 
-export type ResaleBasis = "user-override" | "verified-sales" | "observed-sales" | "active-asking" | "none";
+export type ResaleBasis = "user-override" | "similar-titles" | "verified-sales" | "observed-sales" | "active-asking" | "none";
+
+/** A listing whose title matches another's (see services/market-analysis/similar.ts). */
+export interface SimilarMatch {
+  id: string;
+  title: string;
+  price: number;
+  /** Title similarity, 0–1 (1 = same words). */
+  similarity: number;
+}
 
 export interface ResaleEstimate {
   value: number | null;
@@ -49,6 +58,10 @@ export interface ResaleEstimate {
   sampleSize: number;
   confidence: number;
   note: string;
+  /** For the similar-titles basis: median asking price of the matches (before markup). */
+  similarMedian?: number;
+  /** For the similar-titles basis: the closest matches (at most 10). */
+  similar?: SimilarMatch[];
 }
 
 export interface ProfitBreakdown {

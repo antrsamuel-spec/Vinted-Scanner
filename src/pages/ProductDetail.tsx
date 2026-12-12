@@ -22,10 +22,12 @@ import { Spinner } from "@/components/ui/misc";
 import { EmptyState } from "@/components/ui/feedback";
 import { Money, ProvenanceDot, ProvenanceLegend, ScoreBar, ScoreRing, TierBadge } from "@/components/products/score";
 import { ProductImage, SaveMenu, SourceBadge } from "@/components/products/bits";
+import { SimilarListingsCard } from "@/components/products/SimilarListings";
 import { axisProps, C, ChartEmpty, ChartTooltip, gridProps } from "@/components/charts/kit";
 
 const BASIS_LABEL = {
   "user-override": "Your estimate",
+  "similar-titles": "Similar titles: median + markup (estimate)",
   "verified-sales": "Your recorded sales (verified)",
   "observed-sales": "Comparables reported sold",
   "active-asking": "Active asking prices (estimate)",
@@ -342,6 +344,8 @@ export default function ProductDetail() {
               </Card>
             )}
           </div>
+
+          <SimilarListingsCard product={p} analysis={a} />
 
           <Card>
             <CardHeader>

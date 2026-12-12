@@ -27,6 +27,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     minRoi: 0.5,
     askingToSaleRatio: 0.9,
     minComparables: 3,
+    resaleMethod: "similar-titles",
+    similarMarkup: 0.1,
+    titleSimilarity: 0.7,
   },
   ranking: {
     weights: {

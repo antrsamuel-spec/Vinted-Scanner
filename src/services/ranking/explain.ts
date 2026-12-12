@@ -13,7 +13,11 @@ export function explain(p: Product, a: Draft, s: ProfitSettings, horizonDays: nu
   const m = a.market;
   const d = a.demandSignals;
 
-  if (a.discountVsMarket.value != null && m?.median != null) {
+  if (a.discountVsMarket.value != null && a.resale.basis === "similar-titles" && a.resale.similarMedian != null) {
+    const disc = a.discountVsMarket.value;
+    if (disc >= 0.1) reasons.push(`Priced ${formatPct(disc)} below the median of ${a.resale.sampleSize} listings with a similar title (${formatMoney(a.resale.similarMedian)}).`);
+    else if (disc <= -0.15) warnings.push(`Priced ${formatPct(-disc)} above the median of similar-title listings (${formatMoney(a.resale.similarMedian)}).`);
+  } else if (a.discountVsMarket.value != null && m?.median != null) {
     const disc = a.discountVsMarket.value;
     if (disc >= 0.1) {
       reasons.push(`Priced ${formatPct(disc)} below the median of ${m.activeCount} comparable listings (${formatMoney(m.median)}, ${m.levelLabel}).`);
@@ -23,7 +27,14 @@ export function explain(p: Product, a: Draft, s: ProfitSettings, horizonDays: nu
   }
 
   if (a.profit.netProfit != null) {
-    const resaleWord = a.resale.basis === "active-asking" ? "estimated from asking prices" : a.resale.basis === "user-override" ? "your estimate" : "estimated from sales";
+    const resaleWord =
+      a.resale.basis === "similar-titles"
+        ? `median of ${a.resale.sampleSize} similar listings + ${Math.round((s.similarMarkup ?? 0.1) * 100)}%`
+        : a.resale.basis === "active-asking"
+          ? "estimated from asking prices"
+          : a.resale.basis === "user-override"
+            ? "your estimate"
+            : "estimated from sales";
     if (a.profit.netProfit >= s.minProfit) {
       reasons.push(
         `Estimated net profit ${formatMoney(a.profit.netProfit)} (${formatPct(a.profit.margin)} margin, ${formatPct(a.profit.roi)} ROI) on a resale price of ${formatMoney(a.profit.resalePrice)} (${resaleWord}).`,
@@ -57,6 +68,7 @@ export function explain(p: Product, a: Draft, s: ProfitSettings, horizonDays: nu
   if (a.listingAgeHours.value != null && a.listingAgeHours.value <= 24) reasons.push(`Fresh listing: posted ${formatHours(a.listingAgeHours.value)} ago.`);
 
   if (a.resale.basis === "active-asking") warnings.push("Resale value is based on asking prices of active listings, not completed sales.");
+  if (a.resale.basis === "similar-titles") warnings.push("Resale value is based on what similar listings are asking (plus your markup), not completed sales.");
   if (a.opportunity.confidence < 0.5) warnings.push(`Low confidence (${formatPct(a.opportunity.confidence)}): much of the evidence is missing.`);
   if (a.listingAgeHours.value == null) warnings.push("Listing date unknown: freshness is based on when it was first seen.");
   if (a.scores.sellingLikelihood.value != null && a.scores.sellingLikelihood.value < 35) warnings.push("Weak selling likelihood.");

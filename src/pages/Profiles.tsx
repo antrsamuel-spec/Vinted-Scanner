@@ -31,6 +31,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { PageHeader } from "@/components/dashboard/StatCard";
 import { describeNode, RuleGroupEditor } from "@/components/rules/RuleBuilder";
 import { ProfileSearchLink } from "@/components/extension/FindOnVinted";
+import { ProfileTemplates } from "@/components/profiles/ProfileTemplates";
 import { WeightsEditor } from "@/components/rules/WeightsEditor";
 
 function filterSummary(f: ProfileFilters): string[] {
@@ -200,6 +201,8 @@ export default function Profiles() {
           })}
         </div>
       )}
+
+      <ProfileTemplates rows={rows} minProfit={settings.profit.minProfit} profileCount={profiles.length} onUse={setEditing} />
 
       <Dialog open={editing != null} onOpenChange={(o) => !o && setEditing(null)}>
         {editing && (

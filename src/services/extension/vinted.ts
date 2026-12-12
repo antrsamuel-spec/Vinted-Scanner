@@ -1,4 +1,5 @@
-import type { ProfileFilters, SearchProfile } from "@/types";
+import type { Product, ProfileFilters, SearchProfile } from "@/types";
+import { priceCheckQuery } from "@/services/market-analysis/similar";
 
 /** Vinted sites the extension is allowed to run on (must match extension/manifest.json). */
 export const VINTED_DOMAINS: { host: string; label: string }[] = [
@@ -83,4 +84,16 @@ export function plannedSearches(domain: string, profiles: SearchProfile[], max =
     else searches.push({ profileId: p.id, label: p.name, url });
   }
   return { searches, skipped };
+}
+
+/**
+ * Vinted search for listings like this one (its brand and title words, Vinted's
+ * relevance order). The captured results become similar-title matches for the
+ * resale estimate.
+ */
+export function buildPriceCheckUrl(domain: string, product: Pick<Product, "title" | "brand">): string | null {
+  if (!isVintedHost(domain)) return null;
+  const q = priceCheckQuery(product);
+  if (!q) return null;
+  return `https://${domain}/catalog?${new URLSearchParams({ search_text: q }).toString()}`;
 }

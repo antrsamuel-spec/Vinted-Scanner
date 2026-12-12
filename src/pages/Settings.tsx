@@ -206,8 +206,34 @@ export default function Settings() {
               <PctInput label="Target ROI" value={s.profit.minRoi} onChange={(v) => set("profit", { minRoi: v })} />
             </div>
           </SectionCard>
-          <SectionCard title="Resale estimation model" description="How resale prices are estimated from comparable listings.">
+          <SectionCard title="Resale estimation model" description="How resale prices are estimated from other listings.">
             <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label="Method"
+                className="sm:col-span-2"
+                hint="Similar titles: median price of listings with the same or a similar title, plus your markup. Falls back to category comparables when there are too few matches."
+              >
+                <SimpleSelect
+                  value={s.profit.resaleMethod}
+                  onValueChange={(v) => set("profit", { resaleMethod: v as "similar-titles" | "comparables" })}
+                  options={[
+                    { value: "similar-titles", label: "Similar titles: median + markup" },
+                    { value: "comparables", label: "Category comparables (brand, category, condition)" },
+                  ]}
+                />
+              </Field>
+              <PctInput
+                label="Markup on similar-title median"
+                value={s.profit.similarMarkup}
+                onChange={(v) => set("profit", { similarMarkup: Math.min(1, Math.max(-0.5, v)) })}
+                hint="Resale = median of similar listings × (1 + markup). Default 10%."
+              />
+              <PctInput
+                label="Minimum title match"
+                value={s.profit.titleSimilarity}
+                onChange={(v) => set("profit", { titleSimilarity: Math.min(1, Math.max(0.3, v)) })}
+                hint="Share of matching title words for a listing to count as similar. 100% = same words only; lower = looser matches."
+              />
               <PctInput
                 label="Asking-to-sale ratio"
                 value={s.profit.askingToSaleRatio}

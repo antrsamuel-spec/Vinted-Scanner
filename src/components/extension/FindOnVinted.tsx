@@ -5,7 +5,8 @@ import { db } from "@/database/db";
 import { useSettings } from "@/hooks/useSettings";
 import { useExtension } from "@/hooks/useExtension";
 import { extensionBridge } from "@/services/extension/bridge";
-import { VINTED_DOMAINS, buildSearchUrl, plannedSearches } from "@/services/extension/vinted";
+import { VINTED_DOMAINS, buildPriceCheckUrl, buildSearchUrl, plannedSearches } from "@/services/extension/vinted";
+import type { Product } from "@/types";
 import { formatAgo } from "@/utils/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -232,4 +233,37 @@ export function ProfileSearchLink({ filters }: { filters: Parameters<typeof buil
       </a>
     </Button>
   );
+}
+
+/**
+ * Price check: searches Vinted for each product's title (through the extension) so
+ * listings of the same or similar items are captured and used for its resale price.
+ */
+export function usePriceCheck() {
+  const { settings } = useSettings();
+  const ext = useExtension();
+  const toast = useToast();
+  const domain = settings.general.vintedDomain;
+  const blocked = !ext.installed ? "Install the browser extension (Data Sources) to run price checks." : !domain ? "Choose your Vinted site in Data Sources first." : ext.run?.active ? "A search run is already in progress." : null;
+
+  const run = async (products: Pick<Product, "title" | "brand">[]) => {
+    if (blocked) {
+      toast({ tone: "error", title: "Price check unavailable", body: blocked });
+      return;
+    }
+    const searches = products
+      .map((p) => ({ url: buildPriceCheckUrl(domain, p), label: `Price check: ${p.title}` }))
+      .filter((s): s is { url: string; label: string } => !!s.url)
+      .slice(0, 10);
+    if (searches.length === 0) return;
+    const res = await extensionBridge.runSearches(searches);
+    if (res.error) toast({ tone: "error", title: "Could not start the price check", body: res.error });
+    else
+      toast({
+        tone: "info",
+        title: `Price check started for ${searches.length} item${searches.length === 1 ? "" : "s"}`,
+        body: `Similar listings are captured and the resale prices update automatically.${products.length > 10 ? " Only the first 10 are checked per run." : ""}`,
+      });
+  };
+  return { run, blocked, running: !!ext.run?.active };
 }
