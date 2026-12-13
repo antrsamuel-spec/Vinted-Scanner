@@ -3,7 +3,7 @@ import "../../../extension/vinted-parse.js";
 import { normalizeRecord } from "@/services/data-providers/normalize";
 import { db } from "@/database/db";
 import { createProfile } from "@/config/defaults";
-import { buildSearchUrl, isVintedItemUrl, plannedSearches, searchTextFor } from "./vinted";
+import { buildSearchUrl, isVintedItemUrl, planQueryPages, searchTextFor, splitQueries } from "./vinted";
 import { ingestCaptured } from "./bridge";
 
 interface ParseApi {
@@ -147,13 +147,17 @@ describe("Vinted search links", () => {
     expect(buildSearchUrl("evil.example.com", filters)).toBeNull();
   });
 
-  it("plans one search per active profile with search text", () => {
-    const a = createProfile({ name: "Jeans", filters });
-    const b = createProfile({ name: "Nothing to search" });
-    const c = createProfile({ name: "Off", filters, active: false });
-    const { searches, skipped } = plannedSearches("www.vinted.de", [a, b, c]);
-    expect(searches.map((s) => s.label)).toEqual(["Jeans"]);
-    expect(skipped).toEqual(["Nothing to search"]);
+  it("plans result pages per search, page 1 of every search first, within the cap", () => {
+    const searches = planQueryPages("www.vinted.de", { text: "levis 501,  carhartt jacket, Levis 501", priceMax: 20 }, 3);
+    expect(searches.map((s) => s.label)).toEqual(["levis 501", "carhartt jacket", "levis 501 · page 2", "carhartt jacket · page 2", "levis 501 · page 3", "carhartt jacket · page 3"]);
+    const first = new URL(searches[0].url);
+    expect(first.searchParams.get("search_text")).toBe("levis 501");
+    expect(first.searchParams.get("price_to")).toBe("20");
+    expect(first.searchParams.get("page")).toBeNull();
+    expect(new URL(searches[5].url).searchParams.get("page")).toBe("3");
+    expect(planQueryPages("www.vinted.de", { text: "a, b, c" }, 5, 7)).toHaveLength(7);
+    expect(planQueryPages("evil.example.com", { text: "a" }, 1)).toEqual([]);
+    expect(splitQueries(" , ")).toEqual([]);
   });
 
   it("recognises Vinted listing links only", () => {

@@ -1,17 +1,17 @@
 import { useNavigate } from "react-router-dom";
-import { Flame, Sparkles } from "lucide-react";
 import type { Row } from "@/hooks/useProducts";
 import { formatHours, formatNumber, formatPct } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Money, ScoreRing, scoreTone } from "./score";
+import { DealRing, Money, scoreTone } from "./score";
+import { dealScore } from "@/services/ranking/deal";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OpenListingLink, ProductImage, SaveMenu, SourceBadge } from "./bits";
 
 function ScoreCell({ value, confidence }: { value: number | null; confidence: number }) {
   const tone = scoreTone(value);
   return (
-    <Tooltip content={`${formatPct(confidence)} confidence`}>
+    <Tooltip content={`${formatPct(confidence)} confidence · estimated score, not a probability`}>
       <span
         className={cn("tabular font-medium", {
           "text-positive": tone === "positive",
@@ -59,17 +59,15 @@ export function ProductTable({
             )}
             <th className="w-10 px-3 py-2 text-left font-medium">#</th>
             <th className="px-2 py-2 text-left font-medium">Product</th>
-            <th className="px-2 py-2 text-center font-medium">Score</th>
+            <th className="px-2 py-2 text-center font-medium">Deal</th>
             <th className="px-2 py-2 text-right font-medium">Price</th>
-            <th className="px-2 py-2 text-right font-medium">Est. resale</th>
-            <th className="px-2 py-2 text-right font-medium">Net profit</th>
-            <th className="px-2 py-2 text-right font-medium">Margin</th>
+            <th className="whitespace-nowrap px-2 py-2 text-right font-medium">Resale</th>
+            <th className="whitespace-nowrap px-2 py-2 text-right font-medium">Net profit</th>
             <th className="px-2 py-2 text-right font-medium">Selling</th>
-            <th className="px-2 py-2 text-right font-medium">Demand</th>
-            <th className="px-2 py-2 text-right font-medium">Low comp.</th>
+            <th className="px-2 py-2 text-right font-medium">Below sim.</th>
             <th className="px-2 py-2 text-right font-medium">Favs</th>
+            <th className="px-2 py-2 text-right font-medium">Favs 24 h</th>
             <th className="px-2 py-2 text-right font-medium">Age</th>
-            <th className="px-2 py-2 text-right font-medium">Conf.</th>
             <th className="w-16 px-2 py-2" />
           </tr>
         </thead>
@@ -88,13 +86,11 @@ export function ProductTable({
                   </td>
                 )}
                 <td className="px-3 py-2 text-xs text-muted-foreground tabular">{startRank + i}</td>
-                <td className="max-w-[320px] px-2 py-2">
+                <td className="max-w-[260px] px-2 py-2">
                   <div className="flex items-center gap-2.5">
                     <ProductImage product={p} className="size-9 shrink-0 rounded" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        {a.highPriority && <Flame className="size-3.5 shrink-0 text-warning" />}
-                        {a.flagged && !a.highPriority && <Sparkles className="size-3.5 shrink-0 text-info" />}
                         <p className="truncate font-medium" title={p.title}>
                           {p.title}
                         </p>
@@ -109,33 +105,27 @@ export function ProductTable({
                 </td>
                 <td className="px-2 py-1.5">
                   <div className="flex justify-center">
-                    <ScoreRing value={a.opportunity.value} confidence={a.opportunity.confidence} size={34} />
+                    <DealRing deal={dealScore(a)} size={34} />
                   </div>
                 </td>
                 <td className="px-2 py-2 text-right">
                   <Money value={p.price} />
                 </td>
-                <td className="px-2 py-2 text-right text-muted-foreground">
+                <td className="whitespace-nowrap px-2 py-2 text-right text-muted-foreground">
                   <Money value={a.resale.value} estimated />
                 </td>
-                <td className="px-2 py-2 text-right font-medium">
+                <td className="whitespace-nowrap px-2 py-2 text-right font-medium">
                   <Money value={a.profit.netProfit} signed />
                 </td>
-                <td className="px-2 py-2 text-right tabular">{formatPct(a.profit.margin)}</td>
                 <td className="px-2 py-2 text-right">
                   <ScoreCell value={a.scores.sellingLikelihood.value} confidence={a.scores.sellingLikelihood.confidence} />
                 </td>
-                <td className="px-2 py-2 text-right">
-                  <ScoreCell value={a.scores.demand.value} confidence={a.scores.demand.confidence} />
-                </td>
-                <td className="px-2 py-2 text-right">
-                  <ScoreCell value={a.scores.competition.value} confidence={a.scores.competition.confidence} />
-                </td>
+                <td className="px-2 py-2 text-right tabular">{a.discountVsMarket.value == null ? <span className="text-muted-foreground">—</span> : formatPct(a.discountVsMarket.value)}</td>
                 <td className="px-2 py-2 text-right tabular text-muted-foreground">{formatNumber(a.demandSignals.favourites.value)}</td>
+                <td className="px-2 py-2 text-right tabular text-muted-foreground">{formatNumber(a.demandSignals.favouritesGained24h.value)}</td>
                 <td className="px-2 py-2 text-right tabular text-muted-foreground">
                   {a.listingAgeHours.value != null ? formatHours(a.listingAgeHours.value) : <span title="Listing date unknown">—</span>}
                 </td>
-                <td className="px-2 py-2 text-right tabular text-muted-foreground">{formatPct(a.opportunity.confidence)}</td>
                 <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-end">
                     <OpenListingLink url={p.url} />

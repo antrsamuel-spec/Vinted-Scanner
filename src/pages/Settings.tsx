@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Database, Download, HardDrive, RotateCcw, ShieldCheck, Trash2, Upload } from "lucide-react";
-import type { AppSettings, NotificationType, ScanInterval, SortMode } from "@/types";
+import type { AppSettings, NotificationType, ScanInterval } from "@/types";
 import { useSettings } from "@/hooks/useSettings";
 import { resetSettings, db } from "@/database/db";
 import { CURRENT_DB_VERSION, BACKUP_FORMAT_VERSION } from "@/database/migrations";
 import { clearAllData, downloadText, exportDatabase, getStorageInfo, requestPersistentStorage, restoreBackup, validateBackup, type StorageInfo, type ValidatedBackup } from "@/services/backup/backup";
 import { toCsv } from "@/services/data-providers/csv";
-import { SORT_LABELS } from "@/services/ranking/sort";
 import { scanner } from "@/services/scanner/scanner";
 import { formatBytes, formatDate, formatNumber } from "@/utils/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -146,21 +145,6 @@ export default function Settings() {
                   ]}
                 />
               </Field>
-              <Field label="Default start page">
-                <SimpleSelect<AppSettings["general"]["landingPage"]>
-                  value={s.general.landingPage}
-                  onValueChange={(landingPage) => set("general", { landingPage })}
-                  options={[
-                    { value: "/", label: "Overview" },
-                    { value: "/scanner", label: "Live Scanner" },
-                    { value: "/saved", label: "Saved Products" },
-                    { value: "/analytics", label: "Market Analytics" },
-                  ]}
-                />
-              </Field>
-              <Field label="Default dashboard sort">
-                <SimpleSelect<SortMode> value={s.ranking.defaultSort} onValueChange={(defaultSort) => set("ranking", { defaultSort })} options={(Object.keys(SORT_LABELS) as SortMode[]).map((k) => ({ value: k, label: SORT_LABELS[k] }))} />
-              </Field>
             </div>
           </SectionCard>
         </TabsContent>
@@ -248,10 +232,22 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="ranking" className="grid gap-4 lg:grid-cols-2">
-          <SectionCard title="Opportunity score weights" description="How much each dimension contributes to the overall score.">
+          <SectionCard title="Detailed opportunity score" description="The multi-factor score on each product page. The Find deals page ranks by the simpler deal score (profit, selling likelihood, discount).">
             <WeightsEditor weights={s.ranking.weights} onChange={(weights) => set("ranking", { weights })} />
           </SectionCard>
           <div className="flex flex-col gap-4">
+            <SectionCard title="Hidden listings" description="Applies to the Find deals page.">
+              <div className="flex flex-col gap-3">
+                <label className="flex items-center justify-between gap-2 text-sm">
+                  Hide suspected re-posts (duplicates)
+                  <Switch checked={s.ranking.hideDuplicates} onCheckedChange={(v) => set("ranking", { hideDuplicates: v })} />
+                </label>
+                <label className="flex items-center justify-between gap-2 text-sm">
+                  Hide sold / unavailable listings
+                  <Switch checked={s.ranking.hideUnavailable} onCheckedChange={(v) => set("ranking", { hideUnavailable: v })} />
+                </label>
+              </div>
+            </SectionCard>
             <SectionCard title="Missing-data handling">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Uncertainty prior" hint="Score assumed for missing evidence. The overall score is pulled toward it in proportion to missing data, so thin listings can't rank high.">
@@ -271,24 +267,6 @@ export default function Settings() {
                 </Field>
               </div>
             </SectionCard>
-            <SectionCard title="Visibility thresholds" description="Applied to all ranked lists.">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Min. selling likelihood">
-                  <NumberInput value={s.ranking.minSellingLikelihood} onValueChange={(v) => set("ranking", { minSellingLikelihood: v ?? 0 })} suffix="/100" />
-                </Field>
-                <Field label="Min. confidence">
-                  <NumberInput value={s.ranking.minConfidence} onValueChange={(v) => set("ranking", { minConfidence: v ?? 0 })} suffix="%" />
-                </Field>
-                <label className="flex items-center justify-between gap-2 text-sm sm:col-span-2">
-                  Hide suspected re-posts (duplicates)
-                  <Switch checked={s.ranking.hideDuplicates} onCheckedChange={(v) => set("ranking", { hideDuplicates: v })} />
-                </label>
-                <label className="flex items-center justify-between gap-2 text-sm sm:col-span-2">
-                  Hide sold / unavailable listings
-                  <Switch checked={s.ranking.hideUnavailable} onCheckedChange={(v) => set("ranking", { hideUnavailable: v })} />
-                </label>
-              </div>
-            </SectionCard>
           </div>
         </TabsContent>
 
@@ -306,7 +284,7 @@ export default function Settings() {
                 Scanner running
                 <Switch checked={s.scanner.enabled} onCheckedChange={(v) => void (v ? scanner.start() : scanner.pause())} />
               </label>
-              <p className="text-xs text-muted-foreground">Feeds and active profiles are configured in Data Sources and Search Profiles.</p>
+              <p className="text-xs text-muted-foreground">Re-scores stored listings on an interval so time-based values (listing age, favourite growth) stay current. Feeds are configured in Setup & data.</p>
             </div>
           </SectionCard>
           <SectionCard title="Notifications" description="In-app only; nothing is sent anywhere.">

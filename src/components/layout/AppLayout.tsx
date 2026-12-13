@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { getSettings } from "@/database/db";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { FlaskConical, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { db } from "@/database/db";
@@ -9,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { NAV_ITEMS } from "./nav";
-import { ScannerStatus } from "./ScannerStatus";
 import { NotificationsBell } from "./Notifications";
 
 function Logo({ compact }: { compact?: boolean }) {
@@ -69,13 +67,6 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("vs.sidebar") === "collapsed");
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
-  // Honour the "default start page" setting once per browser session.
-  useEffect(() => {
-    if (sessionStorage.getItem("vs.landed") || location.pathname !== "/") return;
-    sessionStorage.setItem("vs.landed", "1");
-    void getSettings().then((s) => s.general.landingPage !== "/" && navigate(s.general.landingPage, { replace: true }));
-  }, []);
   const demoCount = useLiveQuery(() => db.products.where("source").equals("demo").count(), [], 0);
   useEffect(() => localStorage.setItem("vs.sidebar", collapsed ? "collapsed" : "open"), [collapsed]);
   const current = NAV_ITEMS.find((n) => (n.to === "/" ? location.pathname === "/" : location.pathname.startsWith(n.to)));
@@ -91,7 +82,6 @@ export function AppLayout() {
           <NavItems collapsed={collapsed} />
         </div>
         <div className="flex flex-col gap-2 border-t border-border p-2.5">
-          <ScannerStatus collapsed={collapsed} />
           <Button variant="ghost" size="xs" className={cn("justify-start text-muted-foreground", collapsed && "justify-center")} onClick={() => setCollapsed((c) => !c)}>
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
             {!collapsed && "Collapse"}
@@ -107,9 +97,6 @@ export function AppLayout() {
           </div>
           <div className="flex-1 overflow-y-auto p-2.5">
             <NavItems onNavigate={() => setMobileOpen(false)} />
-          </div>
-          <div className="border-t border-border p-2.5">
-            <ScannerStatus />
           </div>
         </DialogContent>
       </Dialog>

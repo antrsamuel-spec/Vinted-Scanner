@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatMoney, formatPct, PROVENANCE_LABEL } from "@/utils/format";
 import { TIER_LABEL } from "@/services/ranking/opportunity";
+import { DEAL_FULL_DISCOUNT, DEAL_FULL_PROFIT, DEAL_PARTS, DEAL_TIER_LABEL, dealTier, type DealScore } from "@/services/ranking/deal";
 
 export function scoreTone(v: number | null | undefined): "positive" | "neutral" | "warning" | "negative" | "none" {
   if (v == null) return "none";
@@ -10,6 +11,47 @@ export function scoreTone(v: number | null | undefined): "positive" | "neutral" 
   if (v >= 50) return "neutral";
   if (v >= 35) return "warning";
   return "negative";
+}
+
+/** Deal score ring with a tooltip that breaks the score into its three parts. */
+export function DealRing({ deal, size = 44 }: { deal: DealScore; size?: number }) {
+  return (
+    <Tooltip
+      content={
+        deal.value == null ? (
+          "No resale estimate yet, so no deal score. Price check finds similar listings."
+        ) : (
+          <span className="block text-xs">
+            <span className="font-medium">Deal score {deal.value}</span>
+            <span className="block text-muted-foreground">
+              Profit {deal.profit}/{DEAL_PARTS.profit} (full at €{DEAL_FULL_PROFIT} net)
+              <br />
+              Selling likelihood {deal.selling}/{DEAL_PARTS.selling}
+              {deal.sellingKnown ? "" : " (unknown, 40 assumed)"}
+              <br />
+              Below similar {deal.discount}/{DEAL_PARTS.discount} (full at {Math.round(DEAL_FULL_DISCOUNT * 100)}%)
+            </span>
+          </span>
+        )
+      }
+    >
+      <div>
+        <ScoreRing value={deal.value} size={size} />
+      </div>
+    </Tooltip>
+  );
+}
+
+export function DealBadge({ value }: { value: number | null }) {
+  const tier = dealTier(value);
+  const cls = {
+    top: "border-positive/30 bg-positive/12 text-positive",
+    good: "border-positive/20 bg-positive/8 text-positive",
+    fair: "border-info/25 bg-info/10 text-info",
+    weak: "border-border bg-muted text-muted-foreground",
+    none: "border-border bg-muted text-muted-foreground",
+  }[tier];
+  return <span className={cn("rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide", cls)}>{DEAL_TIER_LABEL[tier]}</span>;
 }
 
 const TONE_TEXT = { positive: "text-positive", neutral: "text-foreground", warning: "text-warning", negative: "text-negative", none: "text-muted-foreground" };

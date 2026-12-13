@@ -1,4 +1,4 @@
-import type { Product, ProfileFilters, SearchProfile } from "@/types";
+import type { Product, ProfileFilters } from "@/types";
 import { priceCheckQuery } from "@/services/market-analysis/similar";
 
 /** Vinted sites the extension is allowed to run on (must match extension/manifest.json). */
@@ -57,7 +57,7 @@ export function searchTextFor(filters: ProfileFilters): string {
  * category filters use internal ids, so only the search text and price range are
  * carried over; every other profile filter is applied inside Vinted Scout.
  */
-export function buildSearchUrl(domain: string, filters: ProfileFilters): string | null {
+export function buildSearchUrl(domain: string, filters: ProfileFilters, page = 1): string | null {
   if (!isVintedHost(domain)) return null;
   const params = new URLSearchParams();
   const text = searchTextFor(filters);
@@ -65,27 +65,64 @@ export function buildSearchUrl(domain: string, filters: ProfileFilters): string 
   if (filters.priceMin != null) params.set("price_from", String(filters.priceMin));
   if (filters.priceMax != null) params.set("price_to", String(filters.priceMax));
   params.set("order", "newest_first");
+  if (page > 1) params.set("page", String(Math.floor(page)));
   return `https://${domain}/catalog?${params.toString()}`;
 }
 
 export interface PlannedSearch {
-  profileId: string;
+  /** The typed query this page belongs to. */
+  query: string;
   label: string;
   url: string;
 }
 
-/** The searches "Run my searches" opens: one per active profile that has search text. */
-export function plannedSearches(domain: string, profiles: SearchProfile[], max = 10): { searches: PlannedSearch[]; skipped: string[] } {
-  const searches: PlannedSearch[] = [];
-  const skipped: string[] = [];
-  for (const p of profiles) {
-    if (!p.active) continue;
-    const url = searchTextFor(p.filters) ? buildSearchUrl(domain, p.filters) : null;
-    if (!url || searches.length >= max) skipped.push(p.name);
-    else searches.push({ profileId: p.id, label: p.name, url });
-  }
-  return { searches, skipped };
+/** Most result pages one run opens (the extension enforces the same cap). */
+export const MAX_PAGES_PER_RUN = 30;
+
+export interface VintedQuery {
+  /** One or more searches, separated by commas. */
+  text: string;
+  priceMin?: number;
+  priceMax?: number;
 }
+
+/** Split "levis 501, carhartt jacket" into distinct, trimmed searches. */
+export function splitQueries(text: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of text.split(",")) {
+    const q = raw.trim().replace(/\s+/g, " ");
+    const key = q.toLowerCase();
+    if (q && !seen.has(key)) {
+      seen.add(key);
+      out.push(q);
+    }
+  }
+  return out;
+}
+
+/**
+ * Result pages to open for a query: `pages` per search, page 1 of every search first,
+ * then page 2 and so on, so a run stopped early still covers every search. Capped at `maxTotal`.
+ */
+export function planQueryPages(domain: string, q: VintedQuery, pages = 1, maxTotal = MAX_PAGES_PER_RUN): PlannedSearch[] {
+  if (!isVintedHost(domain)) return [];
+  const n = Math.max(1, Math.min(10, Math.floor(pages)));
+  const queries = splitQueries(q.text);
+  const out: PlannedSearch[] = [];
+  for (let page = 1; page <= n; page++) {
+    for (const text of queries) {
+      if (out.length >= maxTotal) return out;
+      const url = buildSearchUrl(domain, { ...EMPTY_FILTERS, searchText: text, priceMin: q.priceMin, priceMax: q.priceMax }, page);
+      if (url) out.push({ query: text, label: page > 1 ? `${text} · page ${page}` : text, url });
+    }
+  }
+  return out;
+}
+
+const EMPTY_FILTERS: ProfileFilters = {
+  keywords: [], excludeKeywords: [], brands: [], categories: [], subcategories: [], sizes: [], conditions: [], colours: [], materials: [], genders: [], locations: [],
+};
 
 /**
  * Vinted search for listings like this one (its brand and title words, Vinted's

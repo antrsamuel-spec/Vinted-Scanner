@@ -8,15 +8,10 @@ import { useSettings } from "@/hooks/useSettings";
 import { scanner } from "@/services/scanner/scanner";
 import { configureFormatting } from "@/utils/format";
 import { extensionBridge } from "@/services/extension/bridge";
-import { Dashboard } from "@/pages/Dashboard";
 import { RouteError } from "@/pages/RouteError";
+import SearchPage from "@/pages/Search";
 
-const Scanner = lazy(() => import("@/pages/Scanner"));
-const Profiles = lazy(() => import("@/pages/Profiles"));
-const Rules = lazy(() => import("@/pages/Rules"));
 const SavedProducts = lazy(() => import("@/pages/SavedProducts"));
-const Analytics = lazy(() => import("@/pages/Analytics"));
-const PriceIntelligence = lazy(() => import("@/pages/PriceIntelligence"));
 const DataSources = lazy(() => import("@/pages/DataSources"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const ProductDetail = lazy(() => import("@/pages/ProductDetail"));
@@ -39,13 +34,8 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <Dashboard /> },
-      { path: "scanner", element: page(<Scanner />) },
-      { path: "profiles", element: page(<Profiles />) },
-      { path: "rules", element: page(<Rules />) },
+      { index: true, element: <SearchPage /> },
       { path: "saved", element: page(<SavedProducts />) },
-      { path: "analytics", element: page(<Analytics />) },
-      { path: "prices", element: page(<PriceIntelligence />) },
       { path: "data", element: page(<DataSources />) },
       { path: "settings", element: page(<Settings />) },
       { path: "products/:id", element: page(<ProductDetail />) },

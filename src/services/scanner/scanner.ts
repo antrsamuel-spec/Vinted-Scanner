@@ -134,8 +134,8 @@ class ScannerController {
       const providers = poll ? getPollingProviders(settings.scanner) : [];
       this.set({ pollingSources: getPollingProviders(settings.scanner).length });
       if (providers.length > 0) {
-        const profiles = (await db.profiles.toArray()).filter((p) => p.active);
-        const queries: ProviderQuery[] = profiles.map((p) => ({ profileId: p.id, filters: p.filters }));
+        // Search profiles were removed: feeds get no profile queries; filtering happens in the app.
+        const queries: ProviderQuery[] = [];
         for (const provider of providers) {
           try {
             const res = await provider.fetchListings!({ queries, defaultCurrency: settings.general.currency });

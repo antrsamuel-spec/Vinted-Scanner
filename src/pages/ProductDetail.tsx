@@ -20,7 +20,8 @@ import { Field } from "@/components/ui/label";
 import { SimpleSelect } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/misc";
 import { EmptyState } from "@/components/ui/feedback";
-import { Money, ProvenanceDot, ProvenanceLegend, ScoreBar, ScoreRing, TierBadge } from "@/components/products/score";
+import { DealBadge, DealRing, Money, ProvenanceDot, ProvenanceLegend, ScoreBar } from "@/components/products/score";
+import { dealScore } from "@/services/ranking/deal";
 import { ProductImage, SaveMenu, SourceBadge } from "@/components/products/bits";
 import { SimilarListingsCard } from "@/components/products/SimilarListings";
 import { axisProps, C, ChartEmpty, ChartTooltip, gridProps } from "@/components/charts/kit";
@@ -119,9 +120,9 @@ export default function ProductDetail() {
     ]);
     const comparables: Product[] = analysis?.market ? ((await db.products.bulkGet(analysis.market.comparableIds.slice(0, 12))).filter(Boolean) as Product[]) : [];
     const supply = analysis?.market ? await db.marketSnapshots.where("groupKey").equals(analysis.market.groupKey).sortBy("at") : [];
-    const profiles = await db.profiles.toArray();
-    const rules = await db.rules.toArray();
-    return { product, analysis, saved, snapshots, history, comparables, supply, profiles, rules };
+
+
+    return { product, analysis, saved, snapshots, history, comparables, supply };
   }, [id]);
   const [imageIndex, setImageIndex] = useState(0);
   const [notes, setNotes] = useState<string | null>(null);
@@ -145,7 +146,7 @@ export default function ProductDetail() {
   const { product: p, analysis: a, saved } = data;
   if (!p)
     return (
-      <EmptyState icon={CircleAlert} title="Product not found" action={<Button onClick={() => navigate("/scanner")}>Back to scanner</Button>}>
+      <EmptyState icon={CircleAlert} title="Product not found" action={<Button onClick={() => navigate("/")}>Back to deals</Button>}>
         It may have been deleted or the local database was reset.
       </EmptyState>
     );
@@ -158,9 +159,6 @@ export default function ProductDetail() {
 
   const d = a.demandSignals;
   const realized = saved ? realizedProfit(saved) : null;
-  const matchedProfiles = data.profiles.filter((x) => a.matchedProfileIds.includes(x.id));
-  const matchedRules = data.rules.filter((x) => a.matchedRuleIds.includes(x.id));
-  const undetermined = data.rules.filter((x) => a.undeterminedRuleIds.includes(x.id));
   const pr = a.profit;
 
   return (
@@ -171,7 +169,7 @@ export default function ProductDetail() {
         </Button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <TierBadge tier={a.tier} />
+            <DealBadge value={dealScore(a).value} />
             {a.highPriority && (
               <Badge variant="warning">
                 <Flame /> High priority
@@ -201,7 +199,10 @@ export default function ProductDetail() {
             </Button>
           )}
           <SaveMenu productId={p.id} saved={saved} size="sm" />
-          <ScoreRing value={a.opportunity.value} confidence={a.opportunity.confidence} size={64} />
+          <div className="flex flex-col items-center gap-0.5">
+            <DealRing deal={dealScore(a)} size={64} />
+            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Deal score</span>
+          </div>
         </div>
       </div>
 
@@ -546,34 +547,6 @@ export default function ProductDetail() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Profiles & rules</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2 text-xs">
-              <div className="flex flex-wrap gap-1">
-                {matchedProfiles.length === 0 && <span className="text-muted-foreground">No active profile matches.</span>}
-                {matchedProfiles.map((x) => (
-                  <Badge key={x.id} variant="outline">
-                    <span className="size-1.5 rounded-full" style={{ background: x.colour }} /> {x.name}
-                  </Badge>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {matchedRules.map((x) => (
-                  <Badge key={x.id} variant="info">
-                    ✓ {x.name}
-                  </Badge>
-                ))}
-                {undetermined.map((x) => (
-                  <Badge key={x.id} variant="outline" title="Could not be decided: a required metric is unavailable">
-                    ? {x.name}
-                  </Badge>
-                ))}
-                {matchedRules.length === 0 && undetermined.length === 0 && <span className="text-muted-foreground">No rule matches.</span>}
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
 

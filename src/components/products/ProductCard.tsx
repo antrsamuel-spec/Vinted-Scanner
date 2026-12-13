@@ -1,11 +1,11 @@
 import { useNavigate } from "react-router-dom";
-import { Clock, Flame, Heart, Sparkles, TrendingDown, Zap } from "lucide-react";
+import { Clock, Heart, TrendingDown, Zap } from "lucide-react";
 import type { Row } from "@/hooks/useProducts";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatHours, formatNumber, formatPct } from "@/utils/format";
-import { Money, ScoreBar, ScoreRing, TierBadge } from "./score";
+import { DealBadge, DealRing, Money, ScoreBar } from "./score";
+import { dealScore } from "@/services/ranking/deal";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OpenListingLink, ProductImage, SaveMenu, SourceBadge } from "./bits";
 
@@ -13,6 +13,8 @@ export function ProductCard({ row, rank, selected, onToggleSelect }: { row: Row;
   const { product: p, analysis: a, saved } = row;
   const navigate = useNavigate();
   const d = a.demandSignals;
+  const deal = dealScore(a);
+  const disc = a.discountVsMarket.value;
   const velocity = d.favouriteVelocityPerDay.value ?? d.favouritesGained24h.value ?? d.favouritesPerDaySinceListing.value;
   return (
     <Card
@@ -37,20 +39,10 @@ export function ProductCard({ row, rank, selected, onToggleSelect }: { row: Row;
                 {[p.brand, p.category, p.size].filter(Boolean).join(" · ") || "No brand/category"}
               </p>
             </div>
-            <ScoreRing value={a.opportunity.value} confidence={a.opportunity.confidence} size={40} />
+            <DealRing deal={deal} size={40} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1">
-            <TierBadge tier={a.tier} />
-            {a.highPriority && (
-              <Badge variant="warning">
-                <Flame /> Priority
-              </Badge>
-            )}
-            {a.flagged && !a.highPriority && (
-              <Badge variant="info">
-                <Sparkles /> Rule
-              </Badge>
-            )}
+            <DealBadge value={deal.value} />
             <SourceBadge product={p} />
           </div>
         </div>
@@ -70,7 +62,7 @@ export function ProductCard({ row, rank, selected, onToggleSelect }: { row: Row;
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 px-3 py-2.5">
         <ScoreBar label="Selling likelihood" value={a.scores.sellingLikelihood.value} confidence={a.scores.sellingLikelihood.confidence} hint="Estimated score, not a calibrated probability." />
-        <ScoreBar label="Demand" value={a.scores.demand.value} confidence={a.scores.demand.confidence} />
+        <ScoreBar label="Below similar" value={disc == null ? null : Math.max(0, Math.min(100, disc * 100))} hint={disc == null ? "No similar listings to compare" : `${formatPct(disc)} below the median of similar listings`} />
       </div>
       <div className="flex items-center gap-3 px-3 pb-2 text-[11px] text-muted-foreground">
         {onToggleSelect && (

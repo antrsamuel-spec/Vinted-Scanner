@@ -76,6 +76,22 @@ export function estimateResale(market: MarketStats | null, s: ProfitSettings, ov
     };
   }
   if (market.activeCount >= s.minComparables && market.median != null) {
+    // With the similar-titles method, a brand-matched group (same brand + same search or
+    // category) is the next-closest "similar listings" set, so the same rule applies:
+    // median + markup. Broader groups keep the conservative asking-to-sale ratio.
+    if (method === "similar-titles" && market.level != null && market.level <= 1) {
+      const markup = s.similarMarkup ?? 0.1;
+      const sign = markup >= 0 ? "+" : "−";
+      return {
+        value: round(market.median * (1 + markup), 2),
+        basis: "active-asking",
+        level: market.level,
+        levelLabel: market.levelLabel,
+        sampleSize: market.activeCount,
+        confidence: round(0.7 * lf * sizeFactor(market.activeCount, 10), 2),
+        note: `Median asking price of ${market.activeCount} same-brand listings in ${market.levelLabel} (${formatMoney(market.median)}) ${sign} ${Math.round(Math.abs(markup) * 100)}%.${similarShortfall.replace("category comparables were used", "same-brand listings from the same search were used")}`,
+      };
+    }
     return {
       value: round(market.median * s.askingToSaleRatio, 2),
       basis: "active-asking",

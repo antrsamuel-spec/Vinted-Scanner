@@ -14,7 +14,7 @@ const VERSION = chrome.runtime.getManifest().version;
 const QUEUE_KEY = "queue";
 const STATS_KEY = "stats";
 const MAX_QUEUE = 5000;
-const MAX_SEARCHES_PER_RUN = 10;
+const MAX_SEARCHES_PER_RUN = 30;
 const PAGE_TIMEOUT_MS = 25000;
 const QUIET_AFTER_CAPTURE_MS = 3000;
 

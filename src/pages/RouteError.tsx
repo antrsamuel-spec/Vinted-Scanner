@@ -17,7 +17,7 @@ export function RouteError() {
             Reload
           </Button>
           <Button asChild>
-            <Link to="/">Go to overview</Link>
+            <Link to="/">Go to Find deals</Link>
           </Button>
         </div>
       </div>

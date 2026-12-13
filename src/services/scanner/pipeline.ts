@@ -37,7 +37,11 @@ export async function runAnalysis(database: ScoutDatabase = defaultDb, now = Dat
     if (list) list.push(s);
     else snapshotsByProduct.set(s.productId, [s]);
   }
-  const { analyses, context } = analyzeAll({ products, snapshotsByProduct, saved, profiles, rules, settings, now });
+  // Search profiles and custom rules were removed from the app: listings stored before are
+  // no longer matched, flagged or excluded by them. Filtering happens on the Find deals page.
+  void profiles;
+  void rules;
+  const { analyses, context } = analyzeAll({ products, snapshotsByProduct, saved, profiles: [], rules: [], settings, now });
   const prev = new Map(prevList.map((a) => [a.productId, a]));
   const productMap = new Map<string, Product>(products.map((p) => [p.id, p]));
 

@@ -1,6 +1,6 @@
 # Vinted Scout
 
-Vinted Scout is a resale intelligence workspace for second-hand fashion. It runs entirely in the browser. It ingests listing data that you are allowed to use, tracks every listing over time, estimates resale value and profit, and ranks opportunities with transparent, explainable scores. Custom rules and search profiles flag the listings you care about.
+Vinted Scout is a resale intelligence workspace for second-hand fashion. It runs entirely in the browser. It ingests listing data that you are allowed to use, tracks every listing over time, estimates resale value and profit, and ranks them by a simple, explainable deal score. You search Vinted from the app and filter the results on things Vinted's own search can't do, such as profit, discount vs. similar listings and favourite growth.
 
 There is no backend and no account. All data lives in your browser's IndexedDB, and the app deploys as a static site, for example on Vercel.
 
@@ -12,21 +12,30 @@ There is no backend and no account. All data lives in your browser's IndexedDB, 
 
 | Area | What it does |
 | --- | --- |
-| **Overview** | Key stats (discovered, new today, matching, high potential, average net profit and margin, tracked, sold/gone), the top-ranked opportunity cards with a "Why" line, rule-flagged items, the score distribution and recent scans. |
-| **Find on Vinted** | With the browser extension, **Run my searches** opens each active profile's search on Vinted in a background tab. It captures every listing on that results page, closes the tab, and moves to the next search (up to 10 per run, only when you click). Your filters and rules, such as *20+ favourites in under 24 h*, are then applied in the app. |
-| **Open on Vinted** | Every result has a link to its Vinted listing. Tick several results and click **Open on Vinted** to open them all in tabs, or **Copy links**. |
-| **Live Scanner** | Start and pause scanning, set the interval (1, 5, 15, 30 or 60 min), run a scan now, and view the scan log. The full ranked list has 10 sort modes, minimum-score filters, search, table or card view, and an optional per-profile weight override. Scanning **only runs while the tab is open**, and the app says so. |
-| **Search Profiles** | Any number of independent profiles. Each can filter on keywords (include/exclude), brands, categories, sizes, conditions, colours, materials, gender, location, price, favourites, views, listing age and seller. Each can also require minimum profit, margin, ROI and scores. A live match preview, per-profile colour and an optional weight override are included. **Best profiles from your data** suggests the 5 filter combinations (brand, title phrase, price cap) whose captured listings score highest. Averages over few listings are pulled toward the overall average, and near-duplicate suggestions are skipped. Five ready-to-run **starter templates**, each with its own Vinted search text, price range, multilingual keywords, damage/replica exclusions and profit requirements: Levi's 501 under €20, Carhartt jackets under €45, Nike Air Force 1 fresh & trending, Ralph Lauren quick flips under €20, and The North Face jackets under €50. Profiles can set their own **Vinted search text**, separate from the keyword filters. Five **general templates** filter everything captured: top tier only (80+), fresh & underpriced, cheap & wanted, deep discount, and trending now. **Find templates for a score target** (default: score 80+ for at least 20 listings) tries general filters (price cap, listing age, favourites, discount vs. similar listings) on your data. It returns those that reach the target, ranked by the share of their matches that hit it, or the closest ones with an explanation if your data can't reach it yet. |
-| **Custom Rules** | A visual rule builder with AND / OR / NOT and nested groups. About 50 metrics are available: numeric, percent, time, text, history (price drops, favourite velocity) and availability. Actions are *mark high priority*, *add to opportunities* and *notify*. Unknown data evaluates to **unknown** (three-valued logic), never to false-as-zero. Comes with 4 templates. |
-| **Product detail** | Gallery, financial breakdown (every fee and cost), resale basis and confidence, market comparison, price/favourites/views history charts, score history, the five scores with their components, and a *Why this is an opportunity* section built only from real data. |
-| **Saved products & watchlists** | Statuses (watching, contacted, bought, listed, sold, passed, unavailable), notes, actual purchase and sale prices, realized profit, and multiple watchlists. |
-| **Market Analytics** | Most profitable brands and categories, purchase price vs. estimated resale, popular brands, fastest-growing categories, lowest competition, the score timeline, highest-demand products, and **realized sales** (verified, kept separate from estimates). Every chart has a table view. |
-| **Price Intelligence** | Price bands, median price by brand, category and condition, and price history from hourly market snapshots. |
-| **Data Sources** | Browser extension status and setup, your Vinted site, JSON/CSV import with preview, validation, field mapping report, duplicate detection and templates; the authorised feed URL; demo data controls; and the import history. |
-| **Notifications** | In-app notification centre: rule matches, high-score items, price drops, items back in stock, and sold or unavailable saved items. Deduplicated and rate-limited per run. |
-| **Settings** | Currency and locale, theme, fees (buyer protection, shipping, packaging, platform fee), profit thresholds, resale model, score weights, ranking defaults, notification thresholds, scanner behaviour, and data management (export/backup, import/restore with merge or replace, clear all with typed confirmation, persistent-storage request, storage usage). |
+| **Find deals** (home page) | One page: type what you're looking for (several searches separated by commas), an optional price range and how many result pages to capture (1, 2, 3 or 5 per search). **Search Vinted** opens those results pages through the browser extension, captures the listings, and ranks them by **deal score**. Results can be scoped to one captured search, filtered by title, sorted 7 ways, and shown as a table or cards. |
+| **Filters Vinted doesn't have** | Net profit range, % below similar listings, minimum deal score, favourites, favourites gained in the last 24 h, favourites per day, selling likelihood, *listed within N hours*, exclude words, hide damaged items and replicas (multilingual word lists), and hide listings without a resale estimate. One-click presets: €10+ profit, €10–20 flips, fresh & underpriced, trending, wanted. A listing whose value is unknown never passes a minimum on it. |
+| **Open on Vinted** | Every result links to its Vinted listing. Tick several and click **Open on Vinted** to open them in tabs, **Price check** to search Vinted for similar items, **Copy links**, or **Delete**. **Clear captured** removes everything captured so the next search starts clean. |
+| **Product detail** | Gallery, deal score, financial breakdown (every fee and cost), resale basis and similar listings, market comparison, price/favourites history, the detailed opportunity score with its five components, and a *Why this is an opportunity* section built only from real data. |
+| **Saved** | Statuses (watching, contacted, bought, listed, sold, passed, unavailable), notes, actual purchase and sale prices, realized profit, and multiple watchlists. |
+| **Setup & data** | Browser extension status and setup, your Vinted site, JSON/CSV import with preview and validation, the authorised feed URL, demo data controls, and the import history. |
+| **Notifications** | In-app notification centre: high-score items, price drops, items back in stock, and sold or unavailable saved items. |
+| **Settings** | Currency and locale, theme, fees, profit thresholds, resale model, detailed-score weights, hidden listings (re-posts, sold), notification thresholds, and data management (backup, restore, clear). |
 
-### The five scores (each 0–100)
+### Deal score (0–100)
+
+The Find deals page ranks by one number made of three parts:
+
+| Part | Points | Full points at |
+| --- | --- | --- |
+| Estimated net profit | up to 60 | €20 net profit (scales linearly from €0) |
+| Selling likelihood | up to 25 | 100 (40 assumed when unknown, and the tooltip says so) |
+| Discount vs. similar listings | up to 15 | 40% below the median of similar listings |
+
+A listing with €20 net profit, average selling likelihood (50) and a 30% discount scores about 84. A loss earns no profit points, so it can't score above 40. Without a resale estimate there is no deal score. Tiers: top deal 80+, good 60+, fair 40+. Hover over the ring to see the breakdown.
+
+### The detailed opportunity score (product page)
+
+The product page also shows the original multi-factor score, built from five scores (each 0–100):
 
 | Score | Meaning |
 | --- | --- |
@@ -65,7 +74,7 @@ These caps ensure that **a high-profit listing with weak demand does not automat
 1. Your own override (this always wins).
 2. Your verified sales (2 or more).
 3. Comparable listings reported sold.
-4. Median active asking price × asking-to-sale ratio (0.9 by default).
+4. Median active asking price of comparables. With the *similar titles* method and a same-brand group (same brand and same search or category), your markup is applied (+10% by default), the same rule as for similar titles. Broader groups, or the *category comparables* method, use the asking-to-sale ratio (0.9 by default).
 5. Unavailable.
 
 Comparables fall back from brand + category + condition, to brand + category, to category + condition, to category. The source and sample size are always shown.
@@ -92,7 +101,8 @@ src/
     tracking/                    stable identity, fingerprint duplicates, snapshot ingest, history rebuild
     market-analysis/             comparable index, sell-through cohorts, brand/category popularity
     profitability/               profit/margin/ROI, resale estimation
-    ranking/                     demand signals, five scores, opportunity score, sorting, explanations
+    ranking/                     demand signals, five scores, opportunity score, deal score, sorting, explanations
+    search/                      Find deals filters, presets and sorting
     rules/                       metric catalogue, three-valued rule evaluator, profile matching
     analysis/                    analysis engine (context + per-product analysis)
     scanner/                     scanner controller (interval, queue) and persistence pipeline
@@ -105,9 +115,8 @@ src/
   components/
     ui/                          buttons, inputs, selects, dialogs, tabs, toasts, …
     layout/                      app shell, navigation, scanner status, notifications
-    products/ scanner/ rules/ charts/ dashboard/
-  pages/                         Dashboard, Scanner, Profiles, Rules, SavedProducts, Analytics,
-                                 PriceIntelligence, DataSources, Settings, ProductDetail
+    products/ search/ rules/ charts/ dashboard/
+  pages/                         Search (Find deals), SavedProducts, DataSources, Settings, ProductDetail
   demo/                          seeded, clearly labelled demo dataset generator
   test/                          test setup and factories
   utils/                         stats, formatting, text, ids
@@ -127,12 +136,12 @@ The `extension/` folder holds a Chrome/Edge extension (Manifest V3, no build ste
 1. Download this repository (GitHub: **Code → Download ZIP**) and unzip it.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and select the `extension` folder.
-4. Open Vinted Scout and choose your Vinted site under **Data Sources**. The badge turns green when the extension is connected.
+4. Open Vinted Scout and choose your Vinted site on **Find deals** (or **Setup & data**). The badge turns green when the extension is connected.
 
 **Use**
-- **Live Scanner → Find on Vinted → Run my searches** opens each active profile's search on Vinted. Each search uses the profile's keywords (plus its brand when there is exactly one) and its price range, sorted newest first. Each search opens in an unfocused tab, which is closed again once the page's listings are captured. Searches run one after another with a short pause between them, at most 10 per click. There is no timer and nothing repeats on its own.
+- **Find deals → Search Vinted** opens the results pages for what you typed (search text and price range, newest first). Several searches can be separated by commas. Each page opens in an unfocused tab, which is closed again once its listings are captured. Pages run one after another with a short pause between them. Page 1 of every search runs first, then page 2, and so on, with at most 30 pages per click. Extension 1.0 allows only 10 pages per run; reload the updated extension to get 30. There is no timer and nothing repeats on its own.
 - Listings on any Vinted page you browse yourself are captured too.
-- **Clear captured** (next to *Run my searches*) deletes everything captured from Vinted, optionally keeping saved listings, so the next scan starts clean. To delete individual listings, tick them in the results and click **Delete**. Deleting removes a listing's history, so favourite growth starts over if it is captured again.
+- **Clear captured** (on *Find deals*) deletes everything captured from Vinted, optionally keeping saved listings, so the next scan starts clean. To delete individual listings, tick them in the results and click **Delete**. Deleting removes a listing's history, so favourite growth starts over if it is captured again.
 - Run the same searches again later to build history. That is what metrics like *favourites gained* and *price drops* need.
 
 **What it reads:** only data the Vinted page has already loaded: its own API responses, the data embedded in the page, and, as a fallback, the result cards. It sends no requests of its own and does not scroll, click or log in.
@@ -164,7 +173,7 @@ JSON may be an array, or an object with a `listings`, `items`, `products`, `data
 
 ### 3. Authorised feed URL (optional)
 
-On the **Data Sources** page, you can point the scanner at an HTTPS endpoint you operate or are licensed to use. The endpoint must return listings in the same JSON shape. On each scan the app sends `GET <url>?queries=<json>`, where `queries` holds the active profiles' filters. The endpoint must allow CORS from your deployment's origin. A 429 (rate-limited) response is reported as an error with a hint to raise the scan interval. Nothing is retried automatically, and requests time out after 30 s.
+On the **Data Sources** page, you can point the scanner at an HTTPS endpoint you operate or are licensed to use. The endpoint must return listings in the same JSON shape. On each scan the app sends `GET <url>?queries=<json>`, where `queries` is an empty list (search profiles were removed; filtering happens on the Find deals page). The endpoint must allow CORS from your deployment's origin. A 429 (rate-limited) response is reported as an error with a hint to raise the scan interval. Nothing is retried automatically, and requests time out after 30 s.
 
 ### 4. Adding a provider
 
@@ -250,15 +259,16 @@ Each visitor's data stays in their own browser. Deploying shares the app, not yo
 
 ## Limitations
 
-- **Vinted data needs the browser extension, and a browser.** Vinted offers no public listing API. Listings arrive only when Vinted pages are open in your browser, either browsed by you or opened by **Run my searches**. Nothing is collected while your browser is closed, and nothing runs on a server.
+- **Vinted data needs the browser extension, and a browser.** Vinted offers no public listing API. Listings arrive only when Vinted pages are open in your browser, either browsed by you or opened by **Search Vinted**. Nothing is collected while your browser is closed, and nothing runs on a server.
 - **Extension parsing depends on Vinted's page format.** If Vinted changes how its pages load data, capture may stop working until `extension/vinted-parse.js` is updated. The result-card fallback still records title, price, brand, size and condition.
-- **Search links carry only keywords and price.** Vinted's own brand, size and category filters use internal ids. All other profile filters are applied after capture.
-- **One results page per search.** **Run my searches** captures the first page of each search, which with newest-first order is usually the most recent listings. It doesn't page through or scroll.
+- **Search links carry only the search text and price.** Vinted's own brand, size and category filters use internal ids, so put brand and size words into the search text. Every other filter is applied after capture.
+- **A few results pages per search.** **Search Vinted** captures the first 1–5 pages of each search, newest first, by opening each page's link. It doesn't scroll. Typically only a small share of any search (often under 10%) is priced low enough for €10+ net profit, so volume comes from more pages and more searches.
 - **The scanner runs only while the tab is open.** Browsers throttle background tabs, so intervals may stretch when the tab is hidden. There are no server-side jobs or push notifications.
 - **Local, per-browser storage.** IndexedDB doesn't sync and can be cleared by the browser under storage pressure. Request persistent storage in Settings and export backups regularly.
 - **Estimates are only as good as your data.** Comparables, sell-through and popularity are computed from listings *you* have stored. With few comparables, confidence is low and the UI says so. Selling likelihood is a relative score, not a calibrated probability.
 - **Sold status depends on the source.** Sell-through and time-to-sell need sources that report sold or unavailable status, or repeated observations.
 - **The feed endpoint must allow CORS**, because requests come from the browser.
 - **UI text is English only.** The locale setting changes number, date and currency formatting.
-- **Bundle size.** The main chunk is about 360 KB gzipped (the warning threshold is raised). Pages are lazy-loaded, but Recharts and Radix are shared.
+- **Favourite growth needs repeat captures.** *Gained in 24 h* compares two captures of the same listing, so search again a few hours later. Until then that filter matches nothing.
+- **Bundle size.** The main chunk is about 255 KB gzipped (the warning threshold is raised). Pages are lazy-loaded, but Recharts and Radix are shared.
 - **No multi-currency conversion.** Amounts are assumed to be in the configured currency.
